@@ -1,0 +1,3543 @@
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpriteCraft Studio — Browser 2D Game Creation IDE</title>
+  <meta name="description" content="Create 2D platformers, M.U.G.E.N.-style fighting games, top-down RPGs, and pixel animations right in your browser." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235b4df7'/%3E%3Crect x='7' y='7' width='8' height='8' rx='2' fill='%23fff'/%3E%3Crect x='17' y='7' width='8' height='8' rx='2' fill='%2322d3ee'/%3E%3Crect x='7' y='17' width='8' height='8' rx='2' fill='%23fff'/%3E%3Crect x='17' y='17' width='8' height='8' rx='2' fill='%23fff'/%3E%3C/svg%3E" />
+  <!-- Google Identity Services (activates automatically when SITE_CONFIG.googleClientId is set) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg-deep: #070b14;
+      --bg-panel: #0f172a;
+      --bg-elevated: #162033;
+      --bg-input: #0b1220;
+      --border: #23304a;
+      --border-bright: #334155;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --cyan: #22d3ee;
+      --mint: #10b981;
+      --amber: #f59e0b;
+      --coral: #f43f5e;
+      --purple: #a855f7;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-deep);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body.ide-open { overflow: hidden; }
+
+    .mono { font-family: var(--font-mono); }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: var(--bg-deep); }
+    ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.88rem;
+      font-family: inherit;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #4338ca);
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(99, 102, 241, 0.35);
+    }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--bg-elevated);
+      border-color: var(--border-bright);
+      color: var(--ink);
+    }
+    .btn-secondary:hover { background: #1e293b; border-color: #475569; }
+    .btn-mint { background: var(--mint); color: #052e16; font-weight: 700; }
+    .btn-mint:hover { filter: brightness(1.08); }
+    .btn-coral { background: rgba(244, 63, 94, 0.18); border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }
+    .btn-coral:hover { background: rgba(244, 63, 94, 0.3); }
+    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+    .btn-xs { padding: 4px 9px; font-size: 0.75rem; border-radius: 6px; }
+
+    .select-input, .text-input, textarea.code-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-bright);
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      outline: none;
+    }
+    .select-input:focus, .text-input:focus, textarea.code-box:focus {
+      border-color: var(--cyan);
+    }
+
+    /* =========================================================================
+       DARK NEON LANDING HUB
+       ========================================================================= */
+    .hub-container {
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .hub-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(7, 11, 20, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hub-nav {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--ink);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+    .logo-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent);
+      display: grid;
+      grid-template-columns: repeat(2, 7px);
+      gap: 2px;
+      place-content: center;
+      box-shadow: 0 0 16px rgba(99, 102, 241, 0.5);
+    }
+    .logo-mark span { width: 7px; height: 7px; background: #fff; border-radius: 2px; }
+    .logo-mark span:nth-child(2) { background: var(--cyan); }
+
+    .hub-links { display: flex; gap: 24px; align-items: center; }
+    .hub-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+    .hub-links a:hover { color: var(--cyan); }
+
+    .account-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px 5px 6px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-bright);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .avatar-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--cyan));
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hub-hero {
+      padding: 68px 0 64px;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(99, 102, 241, 0.16), transparent 45%),
+        radial-gradient(circle at 82% 15%, rgba(34, 211, 238, 0.12), transparent 40%);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .badge-neon {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .hero-title {
+      font-size: clamp(2.2rem, 4.3vw, 3.35rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+    }
+    .hero-title span {
+      background: linear-gradient(90deg, var(--cyan), var(--accent), var(--mint));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+      color: var(--muted);
+      font-size: 1.04rem;
+      max-width: 520px;
+      margin-bottom: 28px;
+    }
+
+    .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 26px; }
+
+    .feature-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .feature-pill-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .feature-pill-card strong { display: block; color: var(--ink); font-size: 0.9rem; margin-bottom: 2px; }
+
+    .hero-preview-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-bright);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .hero-preview-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .dots { display: flex; gap: 6px; align-items: center; }
+    .dots i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .hub-section { padding: 56px 0; }
+    .hub-section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .hub-section-head h2 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; }
+    .hub-section-head p { color: var(--muted); font-size: 0.94rem; }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .game-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s, border-color 0.18s;
+    }
+    .game-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .game-thumb-wrap {
+      position: relative;
+      height: 170px;
+      background: #050811;
+    }
+    .game-thumb-wrap canvas { width: 100%; height: 100%; display: block; }
+    .game-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(7, 11, 20, 0.8);
+      border: 1px solid var(--border);
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .admin-tag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(99, 102, 241, 0.9);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .game-card-body { padding: 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .game-card-body h3 { font-size: 1.04rem; font-weight: 700; }
+    .game-card-body p { font-size: 0.85rem; color: var(--muted); flex: 1; }
+    .game-card-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .hub-footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .hub-footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .social-row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .social-row a { color: var(--muted); text-decoration: none; font-weight: 500; }
+    .social-row a:hover { color: var(--cyan); }
+
+    /* =========================================================================
+       FULL-SCREEN 4-PANEL STUDIO IDE WORKSPACE
+       ========================================================================= */
+    .ide-workspace {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--bg-deep);
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+    .ide-workspace.active { display: flex; }
+
+    /* Panel 1: Top Bar */
+    .ide-topbar {
+      height: 54px;
+      min-height: 54px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      overflow-x: auto;
+    }
+    .ide-top-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .fps-badge {
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--mint);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .autosave-badge {
+      font-size: 0.74rem;
+      color: var(--muted);
+      padding: 0 6px;
+    }
+
+    /* Main 3-Column IDE Body below Top Bar */
+    .ide-main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 255px 1fr 315px;
+    }
+
+    /* Panel 2: Left Panel (Asset Manager & Device Importer) */
+    .ide-left {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 12px;
+      gap: 14px;
+    }
+
+    .panel-section {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+    }
+    .panel-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .asset-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .asset-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      color: var(--ink);
+      text-align: center;
+      transition: border-color 0.14s;
+    }
+    .asset-card:hover, .asset-card.selected { border-color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+    .asset-card img, .asset-card canvas {
+      width: 34px;
+      height: 34px;
+      image-rendering: pixelated;
+      object-fit: contain;
+    }
+
+    .upload-btn-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px dashed var(--border-bright);
+      background: var(--bg-input);
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: all 0.15s;
+    }
+    .upload-btn-label:hover { border-color: var(--cyan); color: var(--cyan); }
+    .upload-btn-label input { display: none; }
+
+    .synth-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    /* Panel 3: Center Panel (Switchable Tabs) */
+    .ide-center {
+      background: var(--bg-deep);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .center-tabs {
+      height: 44px;
+      min-height: 44px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .center-tab {
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .center-tab:hover { color: var(--ink); background: var(--bg-elevated); }
+    .center-tab.active {
+      background: rgba(99, 102, 241, 0.18);
+      border-color: rgba(99, 102, 241, 0.45);
+      color: #fff;
+    }
+
+    .tab-pane {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      flex-direction: column;
+    }
+    .tab-pane.active { display: flex; }
+
+    /* TAB 1: Level Editor & Live Canvas */
+    .level-toolbar {
+      padding: 8px 12px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tile-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-bright);
+      background: var(--bg-input);
+      color: var(--ink);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .tile-chip.active { border-color: var(--cyan); background: rgba(34, 211, 238, 0.15); color: var(--cyan); }
+    .swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+
+    .level-canvas-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      position: relative;
+      background: #050811;
+    }
+
+    #studioLevelCanvas {
+      width: 100%;
+      max-width: 760px;
+      max-height: 100%;
+      aspect-ratio: 20 / 12;
+      border-radius: 8px;
+      border: 1px solid var(--border-bright);
+      background: #0b1120;
+      cursor: crosshair;
+      touch-action: none;
+      image-rendering: pixelated;
+    }
+
+    .level-bottom-bar {
+      padding: 8px 12px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+    }
+    .physics-inline {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .physics-inline label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+    .physics-inline input[type="range"] { width: 74px; accent-color: var(--cyan); }
+
+    /* TAB 2: Frame-by-Frame Pixel & M.U.G.E.N. Animator */
+    .anim-layout {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 205px 1fr;
+    }
+    .anim-tools-col {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .anim-tool-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+    .anim-workspace {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+    .anim-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 12px;
+      background: #060913;
+      overflow: auto;
+      flex-wrap: wrap;
+    }
+    #pixelEditorCanvas {
+      border: 1px solid var(--border-bright);
+      background-image:
+        linear-gradient(45deg, #111827 25%, transparent 25%),
+        linear-gradient(-45deg, #111827 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #111827 75%),
+        linear-gradient(-45deg, transparent 75%, #111827 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: #0b1120;
+      cursor: crosshair;
+      touch-action: none;
+      image-rendering: pixelated;
+    }
+    .anim-preview-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 156px;
+    }
+    #animPreviewCanvas {
+      width: 96px;
+      height: 96px;
+      background: #050811;
+      border: 1px solid var(--border-bright);
+      border-radius: 6px;
+      image-rendering: pixelated;
+    }
+
+    .anim-timeline {
+      height: 112px;
+      min-height: 112px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .timeline-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+    }
+    .frames-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      align-items: center;
+      flex: 1;
+      padding-bottom: 2px;
+    }
+    .frame-thumb {
+      width: 56px;
+      height: 56px;
+      min-width: 56px;
+      border-radius: 6px;
+      border: 2px solid var(--border-bright);
+      background: #050811;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .frame-thumb.active { border-color: var(--cyan); box-shadow: 0 0 10px rgba(34, 211, 238, 0.35); }
+    .frame-thumb canvas { width: 48px; height: 48px; image-rendering: pixelated; }
+    .frame-num {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      font-size: 0.62rem;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    /* TAB 3: Dual Coding System (Scratch Blocks + Live JS) */
+    .logic-topbar {
+      padding: 8px 12px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .logic-layout {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 235px 1fr;
+    }
+    .block-toolbox {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .toolbox-block {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      cursor: grab;
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    .blk-event { background: linear-gradient(135deg, #d97706, #b45309); }
+    .blk-motion { background: linear-gradient(135deg, #4f46e5, #4338ca); }
+    .blk-combat { background: linear-gradient(135deg, #e11d48, #be123c); }
+    .blk-fx { background: linear-gradient(135deg, #059669, #047857); }
+
+    .logic-workspace {
+      padding: 12px;
+      overflow-y: auto;
+      background: #070b14;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .drop-zone-active { outline: 2px dashed var(--cyan); outline-offset: -4px; }
+
+    .placed-block {
+      border-radius: 9px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+    }
+    .placed-block select, .placed-block input {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      border-radius: 5px;
+      padding: 3px 6px;
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+    }
+    .placed-block input[type="number"] { width: 58px; }
+
+    .code-editor-pane {
+      flex: 1;
+      min-height: 0;
+      display: none;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+      background: #060913;
+    }
+    .code-editor-pane.active { display: flex; }
+    #liveJsTextarea {
+      flex: 1;
+      width: 100%;
+      resize: none;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.55;
+      padding: 12px;
+      background: #0b1120;
+      color: #a5f3fc;
+      border: 1px solid var(--border-bright);
+      border-radius: 8px;
+    }
+
+    /* Panel 4: Right Panel (Chatbase AI Co-Pilot Sidebar) */
+    .ide-right {
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .ai-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .ai-status {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--mint);
+      font-weight: 700;
+    }
+    .prompt-chips { display: flex; flex-direction: column; gap: 5px; }
+    .prompt-chip {
+      text-align: left;
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-bright);
+      background: var(--bg-elevated);
+      color: var(--ink);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: inherit;
+    }
+    .prompt-chip:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    .chatbase-container {
+      flex: 1;
+      min-height: 230px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-bright);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .chatbase-placeholder {
+      flex: 1;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    .chatbase-container iframe {
+      width: 100%;
+      height: 100%;
+      min-height: 250px;
+      border: none;
+    }
+
+    .inject-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    #aiInjectInput {
+      width: 100%;
+      height: 82px;
+      resize: vertical;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: #67e8f9;
+    }
+
+    /* Modals & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(5, 8, 18, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-bright);
+      border-radius: 14px;
+      max-width: 520px;
+      width: 100%;
+      padding: 22px;
+      color: var(--ink);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--ink);
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .google-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-bright);
+      background: #fff;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: #1e293b;
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Responsive adjustments for smaller laptops / tablets */
+    @media (max-width: 1120px) {
+      .ide-main { grid-template-columns: 220px 1fr 270px; }
+    }
+    @media (max-width: 920px) {
+      .hero-grid, .games-grid, .feature-pills { grid-template-columns: 1fr; }
+      .hub-links { display: none; }
+      .ide-main { grid-template-columns: 1fr; overflow-y: auto; }
+      .ide-left, .ide-right { border: none; border-bottom: 1px solid var(--border); overflow-y: visible; }
+      .anim-layout, .logic-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================================
+       VIEW 1: DARK-MODE SPRITECRAFT LANDING HUB
+       ========================================================================= -->
+  <div id="landingHub">
+    <header class="hub-header">
+      <div class="hub-container hub-nav">
+        <a href="#" class="logo">
+          <div class="logo-mark"><span></span><span></span><span></span><span></span></div>
+          SpriteCraft
+        </a>
+        <nav class="hub-links">
+          <a href="#featured">Featured Games</a>
+          <a href="#features">Studio Tools</a>
+          <a href="#community">Community</a>
+        </nav>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <button class="account-pill" onclick="openAccountModal()">
+            <span class="avatar-dot" id="navAvatar">G</span>
+            <span id="navAccountLabel">Sign in</span>
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="launchStudioIDE()">Launch Studio →</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hub-hero">
+      <div class="hub-container hero-grid">
+        <div>
+          <div class="badge-neon">⚡ Scratch + Piskel + M.U.G.E.N. in 1 Browser IDE</div>
+          <h1 class="hero-title">Build 2D Games &amp; Fighters <span>Live in Your Browser.</span></h1>
+          <p class="hero-sub">
+            Paint pixel animations with custom Hitboxes/Hurtboxes, snap together Scratch logic blocks or real JavaScript, compose 8-bit SFX, and export standalone playable HTML5 games.
+          </p>
+          <div class="hero-ctas">
+            <button class="btn btn-primary" onclick="launchStudioIDE('platformer')">🚀 Launch Studio</button>
+            <button class="btn btn-secondary" onclick="launchStudioIDE('fighter')">🥊 Open 2P M.U.G.E.N. Fighter Kit</button>
+          </div>
+          <div class="feature-pills">
+            <div class="feature-pill-card"><strong>Pixel + Hitbox Editor</strong>Onion skinning, states &amp; sheets</div>
+            <div class="feature-pill-card"><strong>Dual Logic Coding</strong>Scratch blocks ↔ Live JS</div>
+            <div class="feature-pill-card"><strong>Chatbase AI Co-Pilot</strong>Prompt chips &amp; script injector</div>
+          </div>
+        </div>
+
+        <div class="hero-preview-box">
+          <div class="hero-preview-bar">
+            <div class="dots">
+              <i style="background:#f43f5e"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i>
+              <span class="mono" style="margin-left:6px">spritecraft_ide.live</span>
+            </div>
+            <button class="btn btn-mint btn-xs" onclick="launchStudioIDE()">Open Full IDE</button>
+          </div>
+          <canvas id="heroShowcaseCanvas" width="480" height="270" style="width:100%; height:auto; display:block; background:#050811;"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="hub-section" id="featured">
+      <div class="hub-container">
+        <div class="hub-section-head">
+          <div>
+            <h2>Featured Games by <span class="mono" style="color:var(--cyan);">@made_by_admin</span></h2>
+            <p>Play or load any official starter project directly inside the 4-panel Studio IDE.</p>
+          </div>
+        </div>
+        <div class="games-grid">
+          <article class="game-card">
+            <div class="game-thumb-wrap">
+              <canvas class="hub-thumb" data-mode="platformer"></canvas>
+              <span class="game-tag">Platformer</span>
+              <span class="admin-tag">@made_by_admin</span>
+            </div>
+            <div class="game-card-body">
+              <h3>Neon Hopper</h3>
+              <p>Mario-style scrolling platformer with moving platforms, bounce pads, patrol bots, and checkpoints.</p>
+              <div class="game-card-actions">
+                <span class="mono" style="font-size:0.76rem; color:var(--muted);">by @made_by_admin</span>
+                <button class="btn btn-primary btn-xs" onclick="launchStudioIDE('platformer', true)">▶ Play / Edit in Studio</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="game-card">
+            <div class="game-thumb-wrap">
+              <canvas class="hub-thumb" data-mode="fighter"></canvas>
+              <span class="game-tag">2P Fighter</span>
+              <span class="admin-tag">@made_by_admin</span>
+            </div>
+            <div class="game-card-body">
+              <h3>Cyber Clash 2P</h3>
+              <p>Local M.U.G.E.N.-inspired versus arena with P1/P2 health bars, red hitboxes, combos, and KO screens.</p>
+              <div class="game-card-actions">
+                <span class="mono" style="font-size:0.76rem; color:var(--muted);">by @made_by_admin</span>
+                <button class="btn btn-primary btn-xs" onclick="launchStudioIDE('fighter', true)">🥊 Play 2P / Edit</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="game-card">
+            <div class="game-thumb-wrap">
+              <canvas class="hub-thumb" data-mode="shooter"></canvas>
+              <span class="game-tag">Arcade Shooter</span>
+              <span class="admin-tag">@made_by_admin</span>
+            </div>
+            <div class="game-card-body">
+              <h3>Starlight Blaster</h3>
+              <p>Fast arcade action with rapid plasma projectiles, parallax stars, camera shake, and score pickups.</p>
+              <div class="game-card-actions">
+                <span class="mono" style="font-size:0.76rem; color:var(--muted);">by @made_by_admin</span>
+                <button class="btn btn-primary btn-xs" onclick="launchStudioIDE('shooter', true)">🚀 Play / Edit in Studio</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="hub-section" id="features">
+      <div class="hub-container">
+        <div class="hub-section-head">
+          <div>
+            <h2>Everything Built Into One Fast IDE</h2>
+            <p>Zero heavy frameworks. Designed to run smoothly on low-end laptops and host free on GitHub Pages.</p>
+          </div>
+          <button class="btn btn-primary" onclick="launchStudioIDE()">Launch Studio →</button>
+        </div>
+        <div class="games-grid">
+          <div class="game-card"><div class="game-card-body"><h3>🎨 Frame-by-Frame &amp; M.U.G.E.N.</h3><p>Draw 16×16, 32×32, or 64×64 sprites with onion skinning, flood fill, mirror mode, state tags, and Red Hitbox / Blue Hurtbox boxes.</p></div></div>
+          <div class="game-card"><div class="game-card-body"><h3>🧩 Scratch Blocks + Live JS</h3><p>Snap visual event &amp; action blocks together or flip into Live JavaScript mode with <code class="mono" style="color:var(--cyan);">player.jump()</code> &amp; <code class="mono" style="color:var(--cyan);">camera.shake()</code>.</p></div></div>
+          <div class="game-card"><div class="game-card-body"><h3>🤖 Chatbase AI + 8-Bit Synth</h3><p>One-click prompt chips, embedded Chatbase sidebar slot, live script injector, device PNG/MP3 uploads, and 1-click HTML export.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="hub-footer" id="community">
+      <div class="hub-container hub-footer-inner">
+        <div class="logo">
+          <div class="logo-mark"><span></span><span></span><span></span><span></span></div>
+          SpriteCraft · by @made_by_admin
+        </div>
+        <div class="social-row" id="hubSocialLinks"></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       VIEW 2: FULL-SCREEN 4-PANEL STUDIO IDE WORKSPACE
+       ========================================================================= -->
+  <div class="ide-workspace" id="ideWorkspace" aria-label="SpriteCraft 2D Studio IDE">
+
+    <!-- PANEL 1: TOP BAR -->
+    <div class="ide-topbar">
+      <div class="ide-top-group">
+        <button class="btn btn-secondary btn-xs" onclick="exitStudioIDE()">← Hub</button>
+        <input type="text" id="ideProjectName" class="text-input" value="My Neon Game" style="width:145px;" aria-label="Project Name" />
+        <select id="ideTemplateSelect" class="select-input" onchange="loadStarterTemplate(this.value)" aria-label="Starter Template">
+          <option value="platformer">Template: Platformer (Mario)</option>
+          <option value="fighter">Template: 2D Fighter (M.U.G.E.N. 2P)</option>
+          <option value="rpg">Template: Top-Down RPG</option>
+          <option value="shooter">Template: Arcade Shooter</option>
+        </select>
+        <span class="autosave-badge mono" id="autosaveBadge">Auto-Saved ✓</span>
+      </div>
+
+      <div class="ide-top-group">
+        <button class="btn btn-mint btn-sm" id="idePlayBtn" onclick="toggleIDEPlay()">▶ Play</button>
+        <button class="btn btn-coral btn-sm" id="ideStopBtn" onclick="stopIDEPlay()" style="display:none;">■ Stop</button>
+        <span class="fps-badge mono" id="ideFpsCounter">60 FPS</span>
+        <button class="btn btn-secondary btn-xs" onclick="exportProjectJSON()" title="Save Project JSON">⬇ JSON</button>
+        <label class="btn btn-secondary btn-xs" style="margin:0; cursor:pointer;" title="Load Project JSON">
+          ⬆ JSON<input type="file" accept=".json,application/json" style="display:none" onchange="importProjectJSON(event)" />
+        </label>
+        <button class="btn btn-primary btn-sm" onclick="exportSingleHTMLGame()">📦 Export .html</button>
+      </div>
+    </div>
+
+    <!-- MAIN 3-COLUMN BODY (LEFT + CENTER + RIGHT) -->
+    <div class="ide-main">
+
+      <!-- PANEL 2: LEFT PANEL — ASSET MANAGER & DEVICE IMPORTER -->
+      <aside class="ide-left">
+        <!-- Built-in & Custom Sprites -->
+        <div class="panel-section">
+          <div class="panel-title">
+            <span>Sprites &amp; Assets</span>
+            <span class="mono" style="color:var(--muted); font-size:0.65rem;">Click to apply</span>
+          </div>
+          <div class="asset-list" id="spriteAssetList"></div>
+          <label class="upload-btn-label">
+            <span>+ Upload PNG / Sheet</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleSpriteUpload(event)" />
+          </label>
+        </div>
+
+        <!-- Backgrounds & Parallax -->
+        <div class="panel-section">
+          <div class="panel-title"><span>Backgrounds</span></div>
+          <select id="bgThemeSelect" class="select-input" style="width:100%; margin-bottom:6px;" onchange="setBackgroundTheme(this.value)">
+            <option value="cyber">Parallax: Cyber City</option>
+            <option value="meadow">Parallax: Pixel Hills</option>
+            <option value="dojo">Parallax: M.U.G.E.N. Dojo</option>
+            <option value="space">Parallax: Deep Space</option>
+          </select>
+          <div id="customBgStatus" style="font-size:0.72rem; color:var(--muted);"></div>
+          <label class="upload-btn-label">
+            <span>+ Upload Background PNG</span>
+            <input type="file" accept="image/*" onchange="handleBackgroundUpload(event)" />
+          </label>
+        </div>
+
+        <!-- 8-Bit Retro Sound Generator + Device Audio -->
+        <div class="panel-section">
+          <div class="panel-title">
+            <span>8-Bit Synth &amp; Audio</span>
+            <button class="btn btn-xs btn-secondary" id="ideSfxToggle" onclick="toggleAudioMute()">🔊</button>
+          </div>
+          <div class="synth-grid">
+            <button class="btn btn-secondary btn-xs" onclick="playRetroSFX('jump')">🎵 Jump</button>
+            <button class="btn btn-secondary btn-xs" onclick="playRetroSFX('laser')">⚡ Laser</button>
+            <button class="btn btn-secondary btn-xs" onclick="playRetroSFX('coin')">🪙 Coin</button>
+            <button class="btn btn-secondary btn-xs" onclick="playRetroSFX('punch')">💥 Punch</button>
+          </div>
+          <div id="uploadedAudioList" style="margin-top:8px; display:flex; flex-direction:column; gap:4px;"></div>
+          <label class="upload-btn-label">
+            <span>+ Upload MP3 / WAV</span>
+            <input type="file" accept="audio/mp3,audio/wav,audio/mpeg,audio/ogg,audio/*" onchange="handleAudioUpload(event)" />
+          </label>
+        </div>
+      </aside>
+
+      <!-- PANEL 3: CENTER PANEL — SWITCHABLE TABS -->
+      <main class="ide-center">
+        <div class="center-tabs">
+          <button class="center-tab active" onclick="switchCenterTab('level', this)">🗺️ Level Editor &amp; Live Canvas</button>
+          <button class="center-tab" onclick="switchCenterTab('animator', this)">🎨 Frame-by-Frame Animator</button>
+          <button class="center-tab" onclick="switchCenterTab('logic', this)">🧩 Logic &amp; Code Editor</button>
+        </div>
+
+        <!-- TAB 1: LEVEL EDITOR & LIVE CANVAS -->
+        <div class="tab-pane active" id="tab-level">
+          <div class="level-toolbar" id="levelPaletteBar">
+            <button class="tile-chip active" data-tile="1" onclick="selectLevelTile(1, this)"><span class="swatch" style="background:#6366f1"></span>Ground</button>
+            <button class="tile-chip" data-tile="2" onclick="selectLevelTile(2, this)"><span class="swatch" style="background:#22d3ee"></span>Platform</button>
+            <button class="tile-chip" data-tile="9" onclick="selectLevelTile(9, this)"><span class="swatch" style="background:#38bdf8"></span>Moving Plat</button>
+            <button class="tile-chip" data-tile="3" onclick="selectLevelTile(3, this)"><span class="swatch" style="background:#a855f7"></span>Bounce</button>
+            <button class="tile-chip" data-tile="4" onclick="selectLevelTile(4, this)"><span class="swatch" style="background:#f43f5e"></span>Spike</button>
+            <button class="tile-chip" data-tile="5" onclick="selectLevelTile(5, this)"><span class="swatch" style="background:#10b981"></span>Coin/Gem</button>
+            <button class="tile-chip" data-tile="6" onclick="selectLevelTile(6, this)"><span class="swatch" style="background:#ec4899"></span>Enemy Patrol</button>
+            <button class="tile-chip" data-tile="10" onclick="selectLevelTile(10, this)"><span class="swatch" style="background:#fbbf24"></span>Checkpoint</button>
+            <button class="tile-chip" data-tile="7" onclick="selectLevelTile(7, this)"><span class="swatch" style="background:#f59e0b"></span>Goal</button>
+            <button class="tile-chip" data-tile="8" onclick="selectLevelTile(8, this)"><span class="swatch" style="background:#fff"></span>P1 Spawn</button>
+            <button class="tile-chip" data-tile="11" onclick="selectLevelTile(11, this)"><span class="swatch" style="background:#22d3ee"></span>P2 Spawn</button>
+            <button class="tile-chip" data-tile="0" onclick="selectLevelTile(0, this)"><span class="swatch" style="background:#475569"></span>Erase</button>
+          </div>
+
+          <div class="level-canvas-area">
+            <canvas id="studioLevelCanvas" width="640" height="384"></canvas>
+          </div>
+
+          <div class="level-bottom-bar">
+            <div class="physics-inline">
+              <label>Gravity <input type="range" id="physGravity" min="0" max="1600" step="50" value="920" oninput="updateLevelPhysics('gravity', this.value)" /></label>
+              <label>Jump <input type="range" id="physJump" min="200" max="700" step="10" value="430" oninput="updateLevelPhysics('jump', this.value)" /></label>
+              <label>Speed <input type="range" id="physSpeed" min="120" max="420" step="10" value="230" oninput="updateLevelPhysics('speed', this.value)" /></label>
+              <label style="cursor:pointer;"><input type="checkbox" id="chkCameraFollow" checked onchange="project.settings.cameraFollow = this.checked" /> Camera Follow</label>
+              <label style="cursor:pointer;"><input type="checkbox" id="chk2PMode" onchange="project.settings.twoPlayerMode = this.checked" /> 2P Versus</label>
+              <label style="cursor:pointer;"><input type="checkbox" id="chkShowBoxes" onchange="project.settings.showHitboxes = this.checked" /> Show Hitboxes</label>
+            </div>
+            <div class="mono" id="levelStatusText" style="color:var(--cyan); font-size:0.74rem;">
+              Edit Mode · Drag to paint · Right-click erase
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: FRAME-BY-FRAME PIXEL & M.U.G.E.N. ANIMATOR -->
+        <div class="tab-pane" id="tab-animator">
+          <div class="anim-layout">
+            <div class="anim-tools-col">
+              <div>
+                <div class="panel-title"><span>M.U.G.E.N. State</span></div>
+                <select id="animStateSelect" class="select-input" style="width:100%;" onchange="switchAnimState(this.value)">
+                  <option value="Idle">Idle</option>
+                  <option value="Walk">Walk</option>
+                  <option value="Jump">Jump</option>
+                  <option value="Attack_Light">Attack_Light</option>
+                  <option value="Attack_Special">Attack_Special</option>
+                  <option value="Hurt">Hurt</option>
+                </select>
+              </div>
+
+              <div>
+                <div class="panel-title"><span>Canvas Size</span></div>
+                <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                  <button class="btn btn-xs btn-secondary" onclick="resizeAnimatorCanvas(16,16)">16×16</button>
+                  <button class="btn btn-xs btn-secondary" onclick="resizeAnimatorCanvas(32,32)">32×32</button>
+                  <button class="btn btn-xs btn-secondary" onclick="resizeAnimatorCanvas(64,64)">64×64</button>
+                </div>
+                <div style="display:flex; gap:4px; margin-top:5px;">
+                  <input type="number" id="customAnimW" class="text-input" value="16" min="8" max="96" style="width:52px; padding:3px 6px;" />
+                  <span style="color:var(--muted); align-self:center;">×</span>
+                  <input type="number" id="customAnimH" class="text-input" value="16" min="8" max="96" style="width:52px; padding:3px 6px;" />
+                  <button class="btn btn-xs btn-primary" onclick="resizeAnimatorCanvas(Number(customAnimW.value), Number(customAnimH.value))">Set</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="panel-title"><span>Drawing Tools</span></div>
+                <div class="anim-tool-grid">
+                  <button class="tile-chip active" data-atool="pencil" onclick="setAnimTool('pencil', this)">✏️ Pencil</button>
+                  <button class="tile-chip" data-atool="eraser" onclick="setAnimTool('eraser', this)">🧽 Erase</button>
+                  <button class="tile-chip" data-atool="bucket" onclick="setAnimTool('bucket', this)">🪣 Fill</button>
+                  <button class="tile-chip" data-atool="picker" onclick="setAnimTool('picker', this)">💧 Pick</button>
+                  <button class="tile-chip" id="mirrorToggleBtn" onclick="toggleMirrorDraw()" style="grid-column:span 2;">🪞 Mirror X: Off</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="panel-title"><span>Hitboxes (M.U.G.E.N.)</span></div>
+                <div class="anim-tool-grid">
+                  <button class="tile-chip" data-atool="hitbox" onclick="setAnimTool('hitbox', this)" style="border-color:#f43f5e; color:#fda4af;">🟥 Hitbox</button>
+                  <button class="tile-chip" data-atool="hurtbox" onclick="setAnimTool('hurtbox', this)" style="border-color:#3b82f6; color:#93c5fd;">🟦 Hurtbox</button>
+                </div>
+                <button class="btn btn-xs btn-secondary" style="width:100%; margin-top:5px;" onclick="clearFrameBoxes()">Clear Frame Boxes</button>
+              </div>
+
+              <div>
+                <div class="panel-title"><span>Color Picker</span></div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <input type="color" id="animColorPicker" value="#22d3ee" style="width:38px; height:30px; border:none; background:none; cursor:pointer;" onchange="animColor = this.value" />
+                  <span class="mono" style="font-size:0.75rem; color:var(--muted);">Quick Palette</span>
+                </div>
+                <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:6px;" id="quickPaletteDots"></div>
+              </div>
+
+              <div>
+                <div class="panel-title"><span>Sprite Sheet</span></div>
+                <button class="btn btn-xs btn-secondary" style="width:100%;" onclick="exportSpriteSheetPNG()">⬇ Export Sheet PNG</button>
+                <label class="upload-btn-label" style="margin-top:5px;">
+                  <span>⬆ Import Sheet PNG</span>
+                  <input type="file" accept="image/png,image/*" onchange="importSpriteSheetPNG(event)" />
+                </label>
+              </div>
+            </div>
+
+            <div class="anim-workspace">
+              <div class="anim-stage">
+                <canvas id="pixelEditorCanvas" width="320" height="320"></canvas>
+                <div class="anim-preview-card">
+                  <span class="mono" style="font-size:0.74rem; color:var(--cyan);" id="animPreviewLabel">Idle Preview</span>
+                  <canvas id="animPreviewCanvas" width="96" height="96"></canvas>
+                  <button class="btn btn-xs btn-primary" style="width:100%;" onclick="applyAnimatedSpriteToPlayer()">Apply to P1 Hero</button>
+                </div>
+              </div>
+
+              <div class="anim-timeline">
+                <div class="timeline-controls">
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <button class="btn btn-xs btn-mint" id="animPlayBtn" onclick="toggleAnimPlayback()">▶ Play</button>
+                    <button class="btn btn-xs btn-secondary" onclick="addAnimFrame()">+ Frame</button>
+                    <button class="btn btn-xs btn-secondary" onclick="duplicateAnimFrame()">⧉ Duplicate</button>
+                    <button class="btn btn-xs btn-coral" onclick="deleteAnimFrame()">🗑</button>
+                  </div>
+                  <div style="display:flex; gap:10px; align-items:center;">
+                    <label style="display:flex; align-items:center; gap:5px; cursor:pointer; color:var(--muted);">
+                      <input type="checkbox" id="onionSkinToggle" checked onchange="renderPixelEditor()" /> Onion Skin
+                    </label>
+                    <label style="display:flex; align-items:center; gap:5px; color:var(--muted);">
+                      FPS: <span class="mono" id="animFpsVal">8</span>
+                      <input type="range" min="1" max="24" value="8" style="width:68px;" oninput="animFps = Number(this.value); document.getElementById('animFpsVal').textContent = this.value" />
+                    </label>
+                  </div>
+                </div>
+                <div class="frames-strip" id="framesStrip"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: DUAL CODING SYSTEM (SCRATCH BLOCKS + REAL JAVASCRIPT) -->
+        <div class="tab-pane" id="tab-logic">
+          <div class="logic-topbar">
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="btn btn-xs btn-primary" id="modeBlocksBtn" onclick="setLogicMode('blocks')">🧩 Visual Blocks</button>
+              <button class="btn btn-xs btn-secondary" id="modeCodeBtn" onclick="setLogicMode('code')">💻 Live JavaScript</button>
+              <span class="mono" style="font-size:0.74rem; color:var(--muted); margin-left:6px;">Syncs blocks ↔ JS</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-xs btn-secondary" onclick="convertBlocksToJS(true)">↻ Sync Blocks → JS</button>
+              <button class="btn btn-xs btn-mint" onclick="compileAndApplyUserLogic()">▶ Compile &amp; Run Script</button>
+            </div>
+          </div>
+
+          <!-- Visual Block Mode -->
+          <div class="logic-layout" id="visualBlocksPane">
+            <div class="block-toolbox">
+              <div class="panel-title"><span>Drag or Click (+) to Add</span></div>
+              <div class="toolbox-block blk-event" draggable="true" ondragstart="dragToolboxBlock(event, 'onKey')" onclick="addLogicBlock('onKey')">
+                <span>When Key Pressed</span><span>+</span>
+              </div>
+              <div class="toolbox-block blk-event" draggable="true" ondragstart="dragToolboxBlock(event, 'onCollide')" onclick="addLogicBlock('onCollide')">
+                <span>On Collision Tag</span><span>+</span>
+              </div>
+              <div class="toolbox-block blk-motion" draggable="true" ondragstart="dragToolboxBlock(event, 'jump')" onclick="addLogicBlock('jump')">
+                <span>Player Jump</span><span>+</span>
+              </div>
+              <div class="toolbox-block blk-motion" draggable="true" ondragstart="dragToolboxBlock(event, 'move')" onclick="addLogicBlock('move')">
+                <span>Move X / Y</span><span>+</span>
+              </div>
+              <div class="toolbox-block blk-motion" draggable="true" ondragstart="dragToolboxBlock(event, 'playAnim')" onclick="addLogicBlock('playAnim')">
+                <span>Play Animation</span><span>+</span>
+              </div>
+              <div class="toolbox-block blk-combat" draggable="true" ondragstart="dragToolboxBlock(event, 'spawnProj')" onclick="addLogicBlock('spawnProj')">
+                <span>Spawn Projectile</span><span>+</span>
+              </div>
+              <div class="toolbox-block blk-combat" draggable="true" ondragstart="dragToolboxBlock(event, 'dealDamage')" onclick="addLogicBlock('dealDamage')">
+                <span>Deal Damage</span><span>+</span>
+              </div>
+              <div class="toolbox-block blk-fx" draggable="true" ondragstart="dragToolboxBlock(event, 'addScore')" onclick="addLogicBlock('addScore')">
+                <span>Change Score</span><span>+</span>
+              </div>
+              <div class="toolbox-block blk-fx" draggable="true" ondragstart="dragToolboxBlock(event, 'camShake')" onclick="addLogicBlock('camShake')">
+                <span>Camera Shake</span><span>+</span>
+              </div>
+              <div class="toolbox-block blk-fx" draggable="true" ondragstart="dragToolboxBlock(event, 'playSfx')" onclick="addLogicBlock('playSfx')">
+                <span>Play 8-Bit Sound</span><span>+</span>
+              </div>
+            </div>
+
+            <div class="logic-workspace" id="blocksWorkspace" ondragover="allowBlockDrop(event)" ondragleave="leaveBlockDrop(event)" ondrop="dropToolboxBlock(event)">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Live JS Code Mode -->
+          <div class="code-editor-pane" id="liveCodePane">
+            <div class="mono" style="font-size:0.74rem; color:var(--muted);">
+              Built-in API: <span style="color:var(--cyan);">player.jump(force)</span> · <span style="color:var(--cyan);">player.move(dx, dy)</span> · <span style="color:var(--cyan);">player.playAnim('Attack_Light')</span> · <span style="color:var(--cyan);">spawnProjectile('p1', 420, '#22d3ee')</span> · <span style="color:var(--cyan);">camera.shake(6)</span> · <span style="color:var(--cyan);">game.addScore(10)</span>
+            </div>
+            <textarea id="liveJsTextarea" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </main>
+
+      <!-- PANEL 4: RIGHT PANEL — DEDICATED CHATBASE AI CO-PILOT SIDEBAR -->
+      <aside class="ide-right">
+        <div class="ai-header">
+          <div style="display:flex; align-items:center; gap:7px; font-weight:700; font-size:0.9rem;">
+            <span>🤖 Chatbase Co-Pilot</span>
+          </div>
+          <span class="ai-status">Assistant Ready</span>
+        </div>
+
+        <div>
+          <div class="panel-title"><span>One-Click Prompt Copy Chips</span></div>
+          <div class="prompt-chips">
+            <button class="prompt-chip" onclick="copyAiPrompt('mario')">
+              <span>📋 Copy Mario Jump Prompt</span><span class="mono" style="color:var(--cyan);">Copy</span>
+            </button>
+            <button class="prompt-chip" onclick="copyAiPrompt('mugen')">
+              <span>🥊 Copy M.U.G.E.N. Combo Prompt</span><span class="mono" style="color:var(--cyan);">Copy</span>
+            </button>
+            <button class="prompt-chip" onclick="copyAiPrompt('patrol')">
+              <span>👾 Copy Enemy Patrol Prompt</span><span class="mono" style="color:var(--cyan);">Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="chatbase-container" id="chatbaseContainer">
+          <!-- PASTE CHATBASE IFRAME / SCRIPT HERE -->
+          <div class="chatbase-placeholder">
+            <div style="font-size:1.5rem;">💬</div>
+            <strong style="color:var(--ink);">Chatbase AI Embed Slot</strong>
+            <p>Paste your Chatbase <code class="mono" style="color:var(--cyan);">&lt;iframe&gt;</code> or embed <code class="mono" style="color:var(--cyan);">&lt;script&gt;</code> inside <code class="mono">#chatbaseContainer</code> in <code class="mono">studio.html</code>.</p>
+            <span class="mono" style="font-size:0.68rem; color:#64748b;">&lt;!-- PASTE CHATBASE IFRAME / SCRIPT HERE --&gt;</span>
+          </div>
+        </div>
+
+        <div class="inject-box">
+          <div class="panel-title" style="margin-bottom:2px;">
+            <span>Quick-Inject AI Script</span>
+            <button class="btn btn-xs btn-secondary" onclick="fillDemoAIScript()">Sample</button>
+          </div>
+          <textarea id="aiInjectInput" class="code-box" placeholder="Paste JavaScript code from Chatbase here..."></textarea>
+          <button class="btn btn-primary btn-sm" style="width:100%;" onclick="injectAIScript()">⚡ Apply to Game</button>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       ACCOUNT & GOOGLE SIGN-IN MODAL
+       ========================================================================= -->
+  <div class="modal-backdrop" id="accountModal">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-head">
+        <h3>Creator Account</h3>
+        <button class="close-btn" onclick="closeModals()">×</button>
+      </div>
+      <div id="accountSignedOut">
+        <p style="color:var(--muted); font-size:0.88rem; margin-bottom:14px;">
+          Sign in with Google or create an instant creator profile to save &amp; export games.
+        </p>
+        <div id="googleBtnWrap">
+          <button class="google-btn" onclick="handleGoogleSignIn()">
+            <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12S6.8 21.5 12 21.5c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.3H12z"/></svg>
+            Continue with Google
+          </button>
+        </div>
+        <div id="googleNotice" style="display:none; margin-top:10px; padding:9px; border-radius:8px; background:rgba(99,102,241,0.15); font-size:0.78rem; color:#c7d2fe;">
+          Add your Google OAuth Client ID to <code class="mono">SITE_CONFIG.googleClientId</code> to enable live Google Sign-In on your published domain. Or sign in locally below:
+        </div>
+        <form onsubmit="handleLocalProfile(event)" style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+          <input type="text" id="localHandle" class="text-input" required placeholder="Handle (e.g. @pixel_maker)" />
+          <input type="email" id="localEmail" class="text-input" required placeholder="Email (you@gmail.com)" />
+          <button type="submit" class="btn btn-primary btn-sm">Save Creator Profile</button>
+        </form>
+      </div>
+      <div id="accountSignedIn" style="display:none;">
+        <div style="padding:12px; background:var(--bg-elevated); border-radius:10px; margin-bottom:14px;">
+          <strong id="accDisplayHandle" style="display:block;">@creator</strong>
+          <span id="accDisplayEmail" style="font-size:0.8rem; color:var(--muted);">you@gmail.com</span>
+        </div>
+        <button class="btn btn-coral btn-sm" onclick="signOutProfile()">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* =========================================================================
+       0. SITE CONFIG (READY FOR GITHUB PAGES & CHATBASE / GOOGLE PUBLISHING)
+       ========================================================================= */
+    const SITE_CONFIG = {
+      adminHandle: '@made_by_admin',
+      googleClientId: '', // Paste Google OAuth Client ID when publishing live
+      socialLinks: [
+        { name: 'Google Account', url: 'https://accounts.google.com/' },
+        { name: 'YouTube', url: 'https://www.youtube.com/' },
+        { name: 'Discord', url: 'https://discord.com/' },
+        { name: 'GitHub', url: 'https://github.com/' }
+      ]
+    };
+
+    const STORAGE_AUTOSAVE = 'spritecraft_ide_autosave_v1';
+    const STORAGE_USER = 'spritecraft_user_v2';
+
+    /* =========================================================================
+       1. TOAST, INPUT, AUDIO SYNTH & ACCOUNT SYSTEM
+       ========================================================================= */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    // Input Tracking (ignored while typing inside inputs/textareas)
+    const keys = {};
+    const justPressedKeys = new Set();
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (!keys[e.code]) justPressedKeys.add(e.code);
+      keys[e.code] = true;
+      if (e.code === 'Escape') closeModals();
+      if (idePlaying && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault();
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    // Web Audio 8-Bit Synth + Custom Audio Support
+    let audioCtx = null;
+    let audioMuted = false;
+    function toggleAudioMute() {
+      audioMuted = !audioMuted;
+      document.getElementById('ideSfxToggle').textContent = audioMuted ? '🔇' : '🔊';
+    }
+
+    function playRetroSFX(kind) {
+      if (audioMuted) return;
+      // Check if user uploaded a custom audio assigned to this event
+      const custom = project.assets.customAudio.find(a => a.assignedTo === kind);
+      if (custom && custom.dataUrl) {
+        try {
+          const aud = new Audio(custom.dataUrl);
+          aud.volume = 0.55;
+          aud.play().catch(() => {});
+          return;
+        } catch (_) {}
+      }
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        if (kind === 'jump') {
+          osc.type = 'square'; osc.frequency.setValueAtTime(240, t);
+          osc.frequency.exponentialRampToValueAtTime(560, t + 0.11);
+          gain.gain.setValueAtTime(0.06, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(t + 0.12);
+        } else if (kind === 'laser') {
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(880, t);
+          osc.frequency.exponentialRampToValueAtTime(160, t + 0.13);
+          gain.gain.setValueAtTime(0.06, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(t + 0.14);
+        } else if (kind === 'coin') {
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(987, t);
+          osc.frequency.setValueAtTime(1318, t + 0.05);
+          gain.gain.setValueAtTime(0.08, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(t + 0.16);
+        } else if (kind === 'punch' || kind === 'ko') {
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(kind === 'ko' ? 190 : 140, t);
+          osc.frequency.exponentialRampToValueAtTime(38, t + (kind === 'ko' ? 0.32 : 0.12));
+          gain.gain.setValueAtTime(0.1, t); gain.gain.exponentialRampToValueAtTime(0.001, t + (kind === 'ko' ? 0.34 : 0.13));
+          osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(t + (kind === 'ko' ? 0.34 : 0.13));
+        }
+      } catch (_) {}
+    }
+
+    // Account Links & Modal
+    document.getElementById('hubSocialLinks').innerHTML = SITE_CONFIG.socialLinks
+      .map(l => `<a href="${l.url}" target="_blank" rel="noopener noreferrer">${l.name}</a>`).join('');
+
+    function updateAccountUI() {
+      let u = null;
+      try { u = JSON.parse(localStorage.getItem(STORAGE_USER)); } catch {}
+      if (u) {
+        document.getElementById('navAvatar').textContent = (u.handle || 'C').replace('@', '')[0].toUpperCase();
+        document.getElementById('navAccountLabel').textContent = u.handle;
+        document.getElementById('accountSignedOut').style.display = 'none';
+        document.getElementById('accountSignedIn').style.display = 'block';
+        document.getElementById('accDisplayHandle').textContent = u.handle;
+        document.getElementById('accDisplayEmail').textContent = u.email;
+      } else {
+        document.getElementById('navAvatar').textContent = 'G';
+        document.getElementById('navAccountLabel').textContent = 'Sign in';
+        document.getElementById('accountSignedOut').style.display = 'block';
+        document.getElementById('accountSignedIn').style.display = 'none';
+      }
+    }
+    function openAccountModal() {
+      updateAccountUI();
+      document.getElementById('accountModal').classList.add('open');
+      if (SITE_CONFIG.googleClientId && typeof google !== 'undefined' && google.accounts) {
+        google.accounts.id.initialize({
+          client_id: SITE_CONFIG.googleClientId,
+          callback: (resp) => {
+            const p = JSON.parse(atob(resp.credential.split('.')[1]));
+            localStorage.setItem(STORAGE_USER, JSON.stringify({ handle: '@' + p.name.toLowerCase().replace(/\W+/g, '_'), email: p.email }));
+            updateAccountUI(); closeModals(); showToast('Signed in with Google!');
+          }
+        });
+        google.accounts.id.renderButton(document.getElementById('googleBtnWrap'), { theme: 'outline', size: 'large', width: 370 });
+      }
+    }
+    function handleGoogleSignIn() {
+      if (SITE_CONFIG.googleClientId && typeof google !== 'undefined' && google.accounts) google.accounts.id.prompt();
+      else document.getElementById('googleNotice').style.display = 'block';
+    }
+    function handleLocalProfile(e) {
+      e.preventDefault();
+      let handle = document.getElementById('localHandle').value.trim();
+      if (!handle.startsWith('@')) handle = '@' + handle;
+      localStorage.setItem(STORAGE_USER, JSON.stringify({ handle, email: document.getElementById('localEmail').value.trim() }));
+      updateAccountUI(); closeModals(); showToast(`Signed in as ${handle}`);
+    }
+    function signOutProfile() { localStorage.removeItem(STORAGE_USER); updateAccountUI(); showToast('Signed out'); }
+    function closeModals() { document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open')); }
+    document.querySelectorAll('.modal-backdrop').forEach(b => b.addEventListener('click', e => { if (e.target === b) closeModals(); }));
+    updateAccountUI();
+
+    /* =========================================================================
+       2. PROJECT DATA MODEL & STARTER TEMPLATES
+       ========================================================================= */
+    const TILE_SIZE = 32;
+    const WORLD_COLS = 36; // Scrolling 1152px world inside 640px camera!
+    const WORLD_ROWS = 12; // 384px tall
+
+    function makeBlankPixels(w, h) { return new Array(w * h).fill(''); }
+
+    // Helper to stamp tiny built-in 16x16 pixel art sprites
+    function makeStarterPixelSprite(kind) {
+      const p = makeBlankPixels(16, 16);
+      const put = (x, y, c) => { if (x >= 0 && x < 16 && y >= 0 && y < 16) p[y * 16 + x] = c; };
+      const bodyColor = kind === 'fighter' ? '#f43f5e' : kind === 'ninja' ? '#22d3ee' : kind === 'slime' ? '#10b981' : '#f59e0b';
+      const accent = kind === 'fighter' ? '#fbbf24' : '#ffffff';
+      for (let y = 3; y < 13; y++) {
+        for (let x = 4; x < 12; x++) {
+          if (y === 3 && (x === 4 || x === 11)) continue;
+          put(x, y, bodyColor);
+        }
+      }
+      put(6, 6, '#0f172a'); put(9, 6, '#0f172a');
+      put(5, 13, accent); put(6, 13, accent); put(9, 13, accent); put(10, 13, accent);
+      if (kind === 'attack') {
+        for (let x = 11; x < 16; x++) { put(x, 7, '#fbbf24'); put(x, 8, '#f43f5e'); }
+      }
+      return p;
+    }
+
+    function createDefaultAnimations(preset = 'bot') {
+      const idle1 = makeStarterPixelSprite(preset);
+      const idle2 = makeStarterPixelSprite(preset);
+      // subtle bob frame
+      for (let i = 0; i < 16; i++) idle2.unshift('');
+      idle2.length = 256;
+
+      const atk = makeStarterPixelSprite('attack');
+      return {
+        Idle: [
+          { pixels: idle1, hitbox: null, hurtbox: { x: 4, y: 3, w: 8, h: 11 } },
+          { pixels: idle2, hitbox: null, hurtbox: { x: 4, y: 4, w: 8, h: 11 } }
+        ],
+        Walk: [
+          { pixels: makeStarterPixelSprite(preset), hitbox: null, hurtbox: { x: 4, y: 3, w: 8, h: 11 } },
+          { pixels: idle2, hitbox: null, hurtbox: { x: 4, y: 4, w: 8, h: 11 } }
+        ],
+        Jump: [
+          { pixels: makeStarterPixelSprite(preset), hitbox: null, hurtbox: { x: 4, y: 2, w: 8, h: 10 } }
+        ],
+        Attack_Light: [
+          { pixels: atk, hitbox: { x: 10, y: 5, w: 6, h: 6 }, hurtbox: { x: 4, y: 3, w: 8, h: 11 } }
+        ],
+        Attack_Special: [
+          { pixels: atk, hitbox: { x: 9, y: 4, w: 7, h: 8 }, hurtbox: { x: 4, y: 3, w: 8, h: 11 } }
+        ],
+        Hurt: [
+          { pixels: makeStarterPixelSprite('fighter'), hitbox: null, hurtbox: { x: 4, y: 3, w: 8, h: 11 } }
+        ]
+      };
+    }
+
+    // Tile mapping: 0=empty, 1=ground, 2=platform, 3=bounce, 4=spike, 5=coin, 6=enemy, 7=goal, 8=P1, 9=movingPlat, 10=checkpoint, 11=P2
+    const CHAR_MAP = { '.': 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, 'C': 10, 'P': 11 };
+
+    const STARTER_LEVELS = {
+      platformer: {
+        name: 'Neon Hopper',
+        bgTheme: 'cyber',
+        settings: { gravity: 920, jump: 430, speed: 230, cameraFollow: true, twoPlayerMode: false, showHitboxes: false },
+        blocks: [
+          { id: 1, type: 'onKey', param1: 'Space', children: [{ id: 2, type: 'jump', param1: 430 }, { id: 3, type: 'playSfx', param1: 'jump' }] },
+          { id: 4, type: 'onKey', param1: 'KeyF', children: [{ id: 5, type: 'playAnim', param1: 'Attack_Light' }, { id: 6, type: 'spawnProj', param1: 420, param2: '#22d3ee' }, { id: 7, type: 'playSfx', param1: 'laser' }] },
+          { id: 8, type: 'onCollide', param1: 'Gem', children: [{ id: 9, type: 'addScore', param1: 10 }, { id: 10, type: 'playSfx', param1: 'coin' }] }
+        ],
+        rows: [
+          '....................................',
+          '....................................',
+          '.....................5.5............',
+          '....................22222........57.',
+          '...........5....................2222',
+          '..........222....9.........6........',
+          '......5..............C...11111......',
+          '..8...3..........5..111.............',
+          '11111111....6...222........5...5....',
+          '11111111..11111.......44..111.111...',
+          '111111111111111111111111111111111111',
+          '111111111111111111111111111111111111'
+        ]
+      },
+      fighter: {
+        name: 'Cyber Clash 2P',
+        bgTheme: 'dojo',
+        settings: { gravity: 980, jump: 460, speed: 250, cameraFollow: false, twoPlayerMode: true, showHitboxes: true },
+        blocks: [
+          { id: 1, type: 'onKey', param1: 'KeyF', children: [{ id: 2, type: 'playAnim', param1: 'Attack_Light' }, { id: 3, type: 'dealDamage', param1: 'Player2', param2: 12 }, { id: 4, type: 'camShake', param1: 5 }, { id: 5, type: 'playSfx', param1: 'punch' }] },
+          { id: 6, type: 'onKey', param1: 'KeyG', children: [{ id: 7, type: 'playAnim', param1: 'Attack_Special' }, { id: 8, type: 'spawnProj', param1: 460, param2: '#f43f5e' }, { id: 9, type: 'playSfx', param1: 'laser' }] }
+        ],
+        rows: [
+          '....................................',
+          '....................................',
+          '....................................',
+          '....................................',
+          '.......2222..............2222.......',
+          '....................................',
+          '............2222222.................',
+          '....8............P..................',
+          '..111111111111111111................',
+          '11111111111111111111................',
+          '11111111111111111111................',
+          '11111111111111111111................'
+        ]
+      },
+      rpg: {
+        name: 'Dungeon Quest RPG',
+        bgTheme: 'meadow',
+        settings: { gravity: 0, jump: 300, speed: 210, cameraFollow: true, twoPlayerMode: false, showHitboxes: false },
+        blocks: [
+          { id: 1, type: 'onKey', param1: 'Space', children: [{ id: 2, type: 'spawnProj', param1: 380, param2: '#10b981' }, { id: 3, type: 'playSfx', param1: 'laser' }] },
+          { id: 4, type: 'onCollide', param1: 'Gem', children: [{ id: 5, type: 'addScore', param1: 25 }, { id: 6, type: 'playSfx', param1: 'coin' }] }
+        ],
+        rows: [
+          '111111111111111111111111111111111111',
+          '18....1........5......1.......5...71',
+          '1.111.1.111111.11111..1.11111.1111.1',
+          '1...1...1....5.....1....1...1......1',
+          '111.11111.6..11111.1111.1.6.1.1111.1',
+          '1.....5...1........1......1...1....1',
+          '1.1111111.11111.C..1.111111.5.1.11.1',
+          '1.1.....1.....1....1......1...1....1',
+          '1.1.5...1.6...1111.1111.6.111.111..1',
+          '1...11111..........1...............1',
+          '111111111111111111111111111111111111',
+          '111111111111111111111111111111111111'
+        ]
+      },
+      shooter: {
+        name: 'Starlight Blaster',
+        bgTheme: 'space',
+        settings: { gravity: 520, jump: 380, speed: 260, cameraFollow: true, twoPlayerMode: false, showHitboxes: false },
+        blocks: [
+          { id: 1, type: 'onKey', param1: 'Space', children: [{ id: 2, type: 'spawnProj', param1: 520, param2: '#22d3ee' }, { id: 3, type: 'camShake', param1: 2 }, { id: 4, type: 'playSfx', param1: 'laser' }] },
+          { id: 5, type: 'onKey', param1: 'KeyW', children: [{ id: 6, type: 'jump', param1: 380 }] }
+        ],
+        rows: [
+          '....................................',
+          '......5........5........5........7..',
+          '.....222......222......222......2222',
+          '....................................',
+          '..8.......6.........6........6......',
+          '.222....2222......2222.....2222.....',
+          '............5...........5...........',
+          '.......3...222.....3...222..........',
+          '111111111.....111111111.....11111111',
+          '111111111..44.111111111..44.11111111',
+          '111111111111111111111111111111111111',
+          '111111111111111111111111111111111111'
+        ]
+      }
+    };
+
+    // Active IDE Project State
+    let project = {
+      name: 'Neon Hopper',
+      template: 'platformer',
+      bgTheme: 'cyber',
+      customBgDataUrl: null,
+      grid: [],
+      settings: { gravity: 920, jump: 430, speed: 230, cameraFollow: true, twoPlayerMode: false, showHitboxes: false },
+      spriteSize: { w: 16, h: 16 },
+      animations: createDefaultAnimations('bot'),
+      logicMode: 'blocks',
+      blocks: [],
+      customJS: '',
+      assets: {
+        activeSpriteId: 'builtin-bot',
+        customSprites: [],   // { id, name, dataUrl, imageObj }
+        customAudio: []      // { id, name, dataUrl, assignedTo }
+      }
+    };
+
+    const BUILTIN_SPRITES = [
+      { id: 'builtin-bot', name: 'Cyber Bot', preset: 'bot' },
+      { id: 'builtin-fighter', name: 'M.U.G.E.N. Red', preset: 'fighter' },
+      { id: 'builtin-ninja', name: 'Cyan Ninja', preset: 'ninja' },
+      { id: 'builtin-slime', name: 'Mint Slime', preset: 'slime' }
+    ];
+
+    /* =========================================================================
+       3. ASSET MANAGER & DEVICE IMPORTER (LEFT PANEL)
+       ========================================================================= */
+    const frameCacheMap = new WeakMap();
+    function getFrameCanvas(frame, w, h) {
+      let c = frameCacheMap.get(frame);
+      if (!c || c.width !== w || c.height !== h) {
+        c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        frameCacheMap.set(frame, c);
+      }
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < frame.pixels.length; i++) {
+        const col = frame.pixels[i];
+        if (!col) continue;
+        ctx.fillStyle = col;
+        ctx.fillRect(i % w, Math.floor(i / w), 1, 1);
+      }
+      return c;
+    }
+
+    function renderLeftAssetPanel() {
+      const list = document.getElementById('spriteAssetList');
+      list.innerHTML = '';
+
+      BUILTIN_SPRITES.forEach(sp => {
+        const card = document.createElement('button');
+        card.className = 'asset-card' + (project.assets.activeSpriteId === sp.id ? ' selected' : '');
+        const c = document.createElement('canvas');
+        c.width = 16; c.height = 16;
+        const pix = makeStarterPixelSprite(sp.preset);
+        const cx = c.getContext('2d');
+        pix.forEach((col, i) => { if (col) { cx.fillStyle = col; cx.fillRect(i % 16, Math.floor(i / 16), 1, 1); } });
+        const lbl = document.createElement('span'); lbl.textContent = sp.name;
+        card.append(c, lbl);
+        card.onclick = () => {
+          project.assets.activeSpriteId = sp.id;
+          project.animations = createDefaultAnimations(sp.preset);
+          project.spriteSize = { w: 16, h: 16 };
+          renderLeftAssetPanel();
+          renderTimeline();
+          renderPixelEditor();
+          scheduleAutosave();
+          showToast(`Applied "${sp.name}" sprite!`);
+        };
+        list.appendChild(card);
+      });
+
+      project.assets.customSprites.forEach(sp => {
+        const card = document.createElement('button');
+        card.className = 'asset-card' + (project.assets.activeSpriteId === sp.id ? ' selected' : '');
+        const img = document.createElement('img');
+        img.src = sp.dataUrl;
+        const lbl = document.createElement('span'); lbl.textContent = sp.name.slice(0, 12);
+        card.append(img, lbl);
+        card.onclick = () => {
+          project.assets.activeSpriteId = sp.id;
+          renderLeftAssetPanel();
+          showToast(`Hero now uses "${sp.name}"!`);
+        };
+        list.appendChild(card);
+      });
+
+      // Audio list
+      const audWrap = document.getElementById('uploadedAudioList');
+      audWrap.innerHTML = project.assets.customAudio.map((a, idx) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; font-size:0.72rem; background:var(--bg-input); padding:4px 6px; border-radius:6px;">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:95px;">${a.name}</span>
+          <div style="display:flex; gap:3px;">
+            <button class="btn btn-xs btn-secondary" onclick="new Audio('${a.dataUrl}').play()">▶</button>
+            <select class="select-input" style="padding:2px 4px; font-size:0.68rem;" onchange="assignCustomAudio(${idx}, this.value)">
+              <option value="" ${!a.assignedTo?'selected':''}>Assign...</option>
+              <option value="jump" ${a.assignedTo==='jump'?'selected':''}>Jump</option>
+              <option value="laser" ${a.assignedTo==='laser'?'selected':''}>Laser</option>
+              <option value="coin" ${a.assignedTo==='coin'?'selected':''}>Coin</option>
+              <option value="punch" ${a.assignedTo==='punch'?'selected':''}>Punch</option>
+            </select>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function assignCustomAudio(idx, eventKey) {
+      project.assets.customAudio.forEach((a, i) => { if (i !== idx && a.assignedTo === eventKey) a.assignedTo = ''; });
+      project.assets.customAudio[idx].assignedTo = eventKey;
+      scheduleAutosave();
+      showToast(eventKey ? `Assigned audio to "${eventKey}"` : 'Unassigned audio');
+    }
+
+    function handleSpriteUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const id = 'custom-' + Date.now();
+        const item = { id, name: file.name.replace(/\.[^.]+$/, ''), dataUrl: reader.result };
+        project.assets.customSprites.push(item);
+        project.assets.activeSpriteId = id;
+        preloadCustomImage(item.dataUrl);
+        renderLeftAssetPanel();
+        scheduleAutosave();
+        showToast(`Uploaded "${item.name}"!`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    const imageCache = {};
+    function preloadCustomImage(url) {
+      if (!url || imageCache[url]) return imageCache[url];
+      const img = new Image();
+      img.src = url;
+      imageCache[url] = img;
+      return img;
+    }
+
+    function handleBackgroundUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        project.customBgDataUrl = reader.result;
+        preloadCustomImage(reader.result);
+        document.getElementById('customBgStatus').textContent = `Custom BG: ${file.name}`;
+        scheduleAutosave();
+        showToast('Custom background applied!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleAudioUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        project.assets.customAudio.push({ id: 'aud-' + Date.now(), name: file.name, dataUrl: reader.result, assignedTo: '' });
+        renderLeftAssetPanel();
+        scheduleAutosave();
+        showToast(`Uploaded audio "${file.name}"`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setBackgroundTheme(val) {
+      project.bgTheme = val;
+      project.customBgDataUrl = null;
+      document.getElementById('customBgStatus').textContent = '';
+      scheduleAutosave();
+    }
+
+    /* =========================================================================
+       4. FRAME-BY-FRAME PIXEL & M.U.G.E.N. ANIMATOR (TAB 2)
+       ========================================================================= */
+    const pixelCanvas = document.getElementById('pixelEditorCanvas');
+    const pCtx = pixelCanvas.getContext('2d');
+    const animPrevCanvas = document.getElementById('animPreviewCanvas');
+    const apCtx = animPrevCanvas.getContext('2d');
+
+    let animState = 'Idle';
+    let animFrameIdx = 0;
+    let animTool = 'pencil';
+    let animColor = '#22d3ee';
+    let mirrorDraw = false;
+    let animPlaying = false;
+    let animFps = 8;
+    let animTimer = 0;
+    let pixelPainting = false;
+    let boxDragStart = null;
+    let boxDragCurrent = null;
+
+    const QUICK_COLORS = ['#ffffff', '#0f172a', '#6366f1', '#22d3ee', '#10b981', '#f59e0b', '#f43f5e', '#a855f7', '#fbbf24', '#94a3b8'];
+    document.getElementById('quickPaletteDots').innerHTML = QUICK_COLORS.map(c => `
+      <button onclick="animColor='${c}'; document.getElementById('animColorPicker').value='${c}'"
+        style="width:20px; height:20px; border-radius:4px; border:1px solid #334155; background:${c}; cursor:pointer;"></button>
+    `).join('');
+
+    function setAnimTool(tool, btn) {
+      animTool = tool;
+      document.querySelectorAll('#tab-animator [data-atool]').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function toggleMirrorDraw() {
+      mirrorDraw = !mirrorDraw;
+      const btn = document.getElementById('mirrorToggleBtn');
+      btn.textContent = mirrorDraw ? '🪞 Mirror X: On' : '🪞 Mirror X: Off';
+      btn.classList.toggle('active', mirrorDraw);
+    }
+
+    function switchAnimState(st) {
+      animState = st;
+      animFrameIdx = 0;
+      document.getElementById('animPreviewLabel').textContent = `${st} Preview`;
+      renderTimeline();
+      renderPixelEditor();
+    }
+
+    function resizeAnimatorCanvas(w, h) {
+      w = Math.max(8, Math.min(96, w || 16));
+      h = Math.max(8, Math.min(96, h || 16));
+      const oldW = project.spriteSize.w, oldH = project.spriteSize.h;
+      project.spriteSize = { w, h };
+      document.getElementById('customAnimW').value = w;
+      document.getElementById('customAnimH').value = h;
+
+      Object.keys(project.animations).forEach(st => {
+        project.animations[st] = project.animations[st].map(fr => {
+          const next = makeBlankPixels(w, h);
+          for (let y = 0; y < Math.min(oldH, h); y++) {
+            for (let x = 0; x < Math.min(oldW, w); x++) {
+              next[y * w + x] = fr.pixels[y * oldW + x] || '';
+            }
+          }
+          return { ...fr, pixels: next };
+        });
+      });
+      renderTimeline();
+      renderPixelEditor();
+      scheduleAutosave();
+      showToast(`Animator resized to ${w}×${h}`);
+    }
+
+    function getActiveFrame() {
+      const list = project.animations[animState];
+      if (!list || list.length === 0) {
+        project.animations[animState] = [{ pixels: makeBlankPixels(project.spriteSize.w, project.spriteSize.h), hitbox: null, hurtbox: null }];
+      }
+      animFrameIdx = Math.max(0, Math.min(animFrameIdx, project.animations[animState].length - 1));
+      return project.animations[animState][animFrameIdx];
+    }
+
+    function floodFillPixels(pixels, w, h, startX, startY, fillCol) {
+      const target = pixels[startY * w + startX];
+      if (target === fillCol) return;
+      const stack = [[startX, startY]];
+      const visited = new Set();
+      while (stack.length) {
+        const [x, y] = stack.pop();
+        if (x < 0 || x >= w || y < 0 || y >= h) continue;
+        const idx = y * w + x;
+        if (visited.has(idx) || pixels[idx] !== target) continue;
+        visited.add(idx);
+        pixels[idx] = fillCol;
+        stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+      }
+    }
+
+    function getPixelCellFromPointer(e) {
+      const rect = pixelCanvas.getBoundingClientRect();
+      const { w, h } = project.spriteSize;
+      const x = Math.floor(((e.clientX - rect.left) / rect.width) * w);
+      const y = Math.floor(((e.clientY - rect.top) / rect.height) * h);
+      return { x: Math.max(0, Math.min(w - 1, x)), y: Math.max(0, Math.min(h - 1, y)) };
+    }
+
+    function applyPixelToolAt(x, y) {
+      const { w, h } = project.spriteSize;
+      const fr = getActiveFrame();
+      if (animTool === 'pencil') {
+        fr.pixels[y * w + x] = animColor;
+        if (mirrorDraw) fr.pixels[y * w + (w - 1 - x)] = animColor;
+      } else if (animTool === 'eraser') {
+        fr.pixels[y * w + x] = '';
+        if (mirrorDraw) fr.pixels[y * w + (w - 1 - x)] = '';
+      } else if (animTool === 'bucket') {
+        floodFillPixels(fr.pixels, w, h, x, y, animColor);
+      } else if (animTool === 'picker') {
+        const c = fr.pixels[y * w + x];
+        if (c) {
+          animColor = c;
+          document.getElementById('animColorPicker').value = c;
+          setAnimTool('pencil', document.querySelector('[data-atool="pencil"]'));
+        }
+      }
+      renderPixelEditor();
+      renderTimelineThumbAt(animFrameIdx);
+    }
+
+    pixelCanvas.addEventListener('contextmenu', e => e.preventDefault());
+    pixelCanvas.addEventListener('pointerdown', (e) => {
+      const { x, y } = getPixelCellFromPointer(e);
+      if (animTool === 'hitbox' || animTool === 'hurtbox') {
+        boxDragStart = { x, y };
+        boxDragCurrent = { x, y };
+        renderPixelEditor();
+        return;
+      }
+      pixelPainting = true;
+      if (e.button === 2) {
+        const prev = animTool; animTool = 'eraser'; applyPixelToolAt(x, y); animTool = prev;
+      } else {
+        applyPixelToolAt(x, y);
+      }
+    });
+
+    pixelCanvas.addEventListener('pointermove', (e) => {
+      const { x, y } = getPixelCellFromPointer(e);
+      if (boxDragStart) {
+        boxDragCurrent = { x, y };
+        renderPixelEditor();
+        return;
+      }
+      if (pixelPainting && (animTool === 'pencil' || animTool === 'eraser')) {
+        applyPixelToolAt(x, y);
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (boxDragStart && boxDragCurrent) {
+        const fr = getActiveFrame();
+        const bx = Math.min(boxDragStart.x, boxDragCurrent.x);
+        const by = Math.min(boxDragStart.y, boxDragCurrent.y);
+        const bw = Math.abs(boxDragCurrent.x - boxDragStart.x) + 1;
+        const bh = Math.abs(boxDragCurrent.y - boxDragStart.y) + 1;
+        if (animTool === 'hitbox') fr.hitbox = { x: bx, y: by, w: bw, h: bh };
+        if (animTool === 'hurtbox') fr.hurtbox = { x: bx, y: by, w: bw, h: bh };
+        boxDragStart = null; boxDragCurrent = null;
+        renderPixelEditor();
+        scheduleAutosave();
+        showToast(animTool === 'hitbox' ? 'Updated Red Hitbox' : 'Updated Blue Hurtbox');
+      }
+      if (pixelPainting) {
+        pixelPainting = false;
+        scheduleAutosave();
+      }
+    });
+
+    function clearFrameBoxes() {
+      const fr = getActiveFrame();
+      fr.hitbox = null;
+      fr.hurtbox = null;
+      renderPixelEditor();
+      scheduleAutosave();
+    }
+
+    function renderPixelEditor() {
+      const { w, h } = project.spriteSize;
+      const cw = pixelCanvas.width, ch = pixelCanvas.height;
+      const cellW = cw / w, cellH = ch / h;
+      pCtx.clearRect(0, 0, cw, ch);
+
+      // Onion Skinning (ghost of previous frame)
+      const list = project.animations[animState];
+      if (document.getElementById('onionSkinToggle').checked && animFrameIdx > 0) {
+        const prev = list[animFrameIdx - 1];
+        pCtx.save();
+        pCtx.globalAlpha = 0.28;
+        for (let i = 0; i < prev.pixels.length; i++) {
+          if (!prev.pixels[i]) continue;
+          pCtx.fillStyle = prev.pixels[i];
+          pCtx.fillRect((i % w) * cellW, Math.floor(i / w) * cellH, Math.ceil(cellW), Math.ceil(cellH));
+        }
+        pCtx.restore();
+      }
+
+      // Active Frame Pixels
+      const fr = getActiveFrame();
+      for (let i = 0; i < fr.pixels.length; i++) {
+        if (!fr.pixels[i]) continue;
+        pCtx.fillStyle = fr.pixels[i];
+        pCtx.fillRect((i % w) * cellW, Math.floor(i / w) * cellH, Math.ceil(cellW), Math.ceil(cellH));
+      }
+
+      // Subtle Grid
+      if (w <= 32) {
+        pCtx.strokeStyle = 'rgba(255,255,255,0.07)';
+        pCtx.lineWidth = 1;
+        for (let x = 0; x <= w; x++) {
+          pCtx.beginPath(); pCtx.moveTo(x * cellW, 0); pCtx.lineTo(x * cellW, ch); pCtx.stroke();
+        }
+        for (let y = 0; y <= h; y++) {
+          pCtx.beginPath(); pCtx.moveTo(0, y * cellH); pCtx.lineTo(cw, y * cellH); pCtx.stroke();
+        }
+      }
+
+      // Blue Hurtbox & Red Hitbox
+      const drawBox = (box, stroke, fill) => {
+        if (!box) return;
+        pCtx.fillStyle = fill;
+        pCtx.fillRect(box.x * cellW, box.y * cellH, box.w * cellW, box.h * cellH);
+        pCtx.strokeStyle = stroke;
+        pCtx.lineWidth = 2;
+        pCtx.strokeRect(box.x * cellW, box.y * cellH, box.w * cellW, box.h * cellH);
+      };
+      drawBox(fr.hurtbox, '#3b82f6', 'rgba(59,130,246,0.18)');
+      drawBox(fr.hitbox, '#f43f5e', 'rgba(244,63,94,0.22)');
+
+      if (boxDragStart && boxDragCurrent) {
+        const bx = Math.min(boxDragStart.x, boxDragCurrent.x);
+        const by = Math.min(boxDragStart.y, boxDragCurrent.y);
+        const bw = Math.abs(boxDragCurrent.x - boxDragStart.x) + 1;
+        const bh = Math.abs(boxDragCurrent.y - boxDragStart.y) + 1;
+        drawBox({ x: bx, y: by, w: bw, h: bh }, animTool === 'hitbox' ? '#f43f5e' : '#3b82f6', 'rgba(255,255,255,0.12)');
+      }
+    }
+
+    function renderTimelineThumbAt(idx) {
+      const thumb = document.querySelectorAll('.frame-thumb canvas')[idx];
+      if (!thumb) return;
+      const { w, h } = project.spriteSize;
+      const fr = project.animations[animState][idx];
+      if (!fr) return;
+      thumb.width = w; thumb.height = h;
+      const cx = thumb.getContext('2d');
+      cx.clearRect(0, 0, w, h);
+      cx.drawImage(getFrameCanvas(fr, w, h), 0, 0);
+    }
+
+    function renderTimeline() {
+      const strip = document.getElementById('framesStrip');
+      const list = project.animations[animState];
+      strip.innerHTML = '';
+      list.forEach((fr, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'frame-thumb' + (idx === animFrameIdx ? ' active' : '');
+        wrap.onclick = () => { animFrameIdx = idx; renderTimeline(); renderPixelEditor(); };
+        const c = document.createElement('canvas');
+        c.width = project.spriteSize.w; c.height = project.spriteSize.h;
+        c.getContext('2d').drawImage(getFrameCanvas(fr, project.spriteSize.w, project.spriteSize.h), 0, 0);
+        const num = document.createElement('span');
+        num.className = 'frame-num'; num.textContent = idx + 1;
+        wrap.append(c, num);
+        strip.appendChild(wrap);
+      });
+    }
+
+    function addAnimFrame() {
+      const { w, h } = project.spriteSize;
+      project.animations[animState].push({ pixels: makeBlankPixels(w, h), hitbox: null, hurtbox: { x: 2, y: 2, w: w - 4, h: h - 4 } });
+      animFrameIdx = project.animations[animState].length - 1;
+      renderTimeline(); renderPixelEditor(); scheduleAutosave();
+    }
+
+    function duplicateAnimFrame() {
+      const cur = getActiveFrame();
+      project.animations[animState].splice(animFrameIdx + 1, 0, {
+        pixels: [...cur.pixels],
+        hitbox: cur.hitbox ? { ...cur.hitbox } : null,
+        hurtbox: cur.hurtbox ? { ...cur.hurtbox } : null
+      });
+      animFrameIdx++;
+      renderTimeline(); renderPixelEditor(); scheduleAutosave();
+    }
+
+    function deleteAnimFrame() {
+      const list = project.animations[animState];
+      if (list.length <= 1) return showToast('Keep at least 1 frame');
+      list.splice(animFrameIdx, 1);
+      animFrameIdx = Math.max(0, animFrameIdx - 1);
+      renderTimeline(); renderPixelEditor(); scheduleAutosave();
+    }
+
+    function toggleAnimPlayback() {
+      animPlaying = !animPlaying;
+      document.getElementById('animPlayBtn').textContent = animPlaying ? '⏸ Pause' : '▶ Play';
+    }
+
+    function applyAnimatedSpriteToPlayer() {
+      project.assets.activeSpriteId = 'animator-custom';
+      renderLeftAssetPanel();
+      scheduleAutosave();
+      showToast('Custom animated frames applied to P1 Hero!');
+    }
+
+    function exportSpriteSheetPNG() {
+      const list = project.animations[animState];
+      const { w, h } = project.spriteSize;
+      const sheet = document.createElement('canvas');
+      sheet.width = w * list.length;
+      sheet.height = h;
+      const sx = sheet.getContext('2d');
+      list.forEach((fr, idx) => sx.drawImage(getFrameCanvas(fr, w, h), idx * w, 0));
+      const a = document.createElement('a');
+      a.href = sheet.toDataURL('image/png');
+      a.download = `sprite_${animState}_${w}x${h}.png`;
+      a.click();
+      showToast(`Exported ${animState} sprite sheet!`);
+    }
+
+    function importSpriteSheetPNG(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const { w, h } = project.spriteSize;
+          const count = Math.max(1, Math.floor(img.width / w));
+          const temp = document.createElement('canvas');
+          temp.width = img.width; temp.height = img.height;
+          const tx = temp.getContext('2d');
+          tx.drawImage(img, 0, 0);
+          const frames = [];
+          for (let f = 0; f < count; f++) {
+            const data = tx.getImageData(f * w, 0, w, Math.min(h, img.height)).data;
+            const pixels = makeBlankPixels(w, h);
+            for (let y = 0; y < Math.min(h, img.height); y++) {
+              for (let x = 0; x < w; x++) {
+                const idx = (y * w + x) * 4;
+                if (data[idx + 3] > 20) {
+                  const hex = '#' + [data[idx], data[idx + 1], data[idx + 2]].map(v => v.toString(16).padStart(2, '0')).join('');
+                  pixels[y * w + x] = hex;
+                }
+              }
+            }
+            frames.push({ pixels, hitbox: null, hurtbox: { x: 2, y: 2, w: w - 4, h: h - 4 } });
+          }
+          project.animations[animState] = frames;
+          animFrameIdx = 0;
+          renderTimeline(); renderPixelEditor(); scheduleAutosave();
+          showToast(`Sliced ${count} frames into "${animState}"!`);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* =========================================================================
+       5. DUAL CODING SYSTEM (SCRATCH BLOCKS + LIVE JS + BUILT-IN GAME API)
+       ========================================================================= */
+    const BLOCK_DEFS = {
+      onKey:     { cat: 'blk-event', label: 'When Key Pressed', p1: 'Space' },
+      onCollide: { cat: 'blk-event', label: 'On Collision With', p1: 'Gem' },
+      jump:      { cat: 'blk-motion', label: 'Player Jump', p1: 430 },
+      move:      { cat: 'blk-motion', label: 'Move X / Y', p1: 40, p2: 0 },
+      playAnim:  { cat: 'blk-motion', label: 'Play Animation', p1: 'Attack_Light' },
+      spawnProj: { cat: 'blk-combat', label: 'Spawn Projectile', p1: 420, p2: '#22d3ee' },
+      dealDamage:{ cat: 'blk-combat', label: 'Deal Damage', p1: 'Player2', p2: 12 },
+      addScore:  { cat: 'blk-fx', label: 'Change Score', p1: 10 },
+      camShake:  { cat: 'blk-fx', label: 'Camera Shake', p1: 5 },
+      playSfx:   { cat: 'blk-fx', label: 'Play 8-Bit Sound', p1: 'jump' }
+    };
+
+    let dragNewType = null;
+    function dragToolboxBlock(e, type) { dragNewType = type; }
+    function allowBlockDrop(e) { e.preventDefault(); document.getElementById('blocksWorkspace').classList.add('drop-zone-active'); }
+    function leaveBlockDrop() { document.getElementById('blocksWorkspace').classList.remove('drop-zone-active'); }
+    function dropToolboxBlock(e) {
+      e.preventDefault(); leaveBlockDrop();
+      if (dragNewType) { addLogicBlock(dragNewType); dragNewType = null; }
+    }
+
+    function addLogicBlock(type) {
+      const def = BLOCK_DEFS[type];
+      if (!def) return;
+      const newBlk = { id: Date.now() + Math.random(), type, param1: def.p1, param2: def.p2 };
+      if (type === 'onKey' || type === 'onCollide') {
+        newBlk.children = [];
+        project.blocks.push(newBlk);
+      } else {
+        // Nest inside last event block if one exists, else create top-level block
+        const lastEvent = [...project.blocks].reverse().find(b => b.type === 'onKey' || b.type === 'onCollide');
+        if (lastEvent) lastEvent.children.push(newBlk);
+        else project.blocks.push(newBlk);
+      }
+      renderBlocksWorkspace();
+      convertBlocksToJS(false);
+      scheduleAutosave();
+    }
+
+    function renderSingleBlockInputs(blk, onUpdateCode) {
+      if (blk.type === 'onKey') {
+        const opts = ['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyK', 'KeyL'];
+        return `When Key <select onchange="${onUpdateCode}(this.value)">${opts.map(k => `<option ${blk.param1===k?'selected':''}>${k}</option>`).join('')}</select> Pressed`;
+      }
+      if (blk.type === 'onCollide') {
+        const tags = ['Gem', 'Enemy', 'Goal', 'Checkpoint', 'Bounce', 'Player2'];
+        return `On Collision with <select onchange="${onUpdateCode}(this.value)">${tags.map(t => `<option ${blk.param1===t?'selected':''}>${t}</option>`).join('')}</select>`;
+      }
+      if (blk.type === 'jump') return `Player Jump force <input type="number" value="${blk.param1}" onchange="${onUpdateCode}(Number(this.value))" />`;
+      if (blk.type === 'move') return `Move X <input type="number" value="${blk.param1}" onchange="${onUpdateCode}(Number(this.value), 1)" /> Y <input type="number" value="${blk.param2||0}" onchange="${onUpdateCode}(Number(this.value), 2)" />`;
+      if (blk.type === 'playAnim') {
+        const sts = ['Idle', 'Walk', 'Jump', 'Attack_Light', 'Attack_Special', 'Hurt'];
+        return `Play Animation <select onchange="${onUpdateCode}(this.value)">${sts.map(s => `<option ${blk.param1===s?'selected':''}>${s}</option>`).join('')}</select>`;
+      }
+      if (blk.type === 'spawnProj') return `Spawn Projectile speed <input type="number" value="${blk.param1}" onchange="${onUpdateCode}(Number(this.value), 1)" /> color <input type="color" value="${blk.param2||'#22d3ee'}" onchange="${onUpdateCode}(this.value, 2)" />`;
+      if (blk.type === 'dealDamage') return `Deal Damage to <select onchange="${onUpdateCode}(this.value, 1)"><option ${blk.param1==='Player2'?'selected':''}>Player2</option><option ${blk.param1==='Enemy'?'selected':''}>Enemy</option></select> amt <input type="number" value="${blk.param2||10}" onchange="${onUpdateCode}(Number(this.value), 2)" />`;
+      if (blk.type === 'addScore') return `Change Score by <input type="number" value="${blk.param1}" onchange="${onUpdateCode}(Number(this.value))" />`;
+      if (blk.type === 'camShake') return `Camera Shake intensity <input type="number" value="${blk.param1}" onchange="${onUpdateCode}(Number(this.value))" />`;
+      if (blk.type === 'playSfx') {
+        const sfxs = ['jump', 'laser', 'coin', 'punch'];
+        return `Play 8-Bit Sound <select onchange="${onUpdateCode}(this.value)">${sfxs.map(s => `<option ${blk.param1===s?'selected':''}>${s}</option>`).join('')}</select>`;
+      }
+      return blk.type;
+    }
+
+    function updateBlockParam(id, val, slot = 1) {
+      const findAndSet = (list) => {
+        for (const b of list) {
+          if (b.id === id) { if (slot === 2) b.param2 = val; else b.param1 = val; return true; }
+          if (b.children && findAndSet(b.children)) return true;
+        }
+        return false;
+      };
+      findAndSet(project.blocks);
+      convertBlocksToJS(false);
+      scheduleAutosave();
+    }
+
+    function deleteLogicBlock(id) {
+      const removeFrom = (list) => {
+        const idx = list.findIndex(b => b.id === id);
+        if (idx >= 0) { list.splice(idx, 1); return true; }
+        for (const b of list) if (b.children && removeFrom(b.children)) return true;
+        return false;
+      };
+      removeFrom(project.blocks);
+      renderBlocksWorkspace();
+      convertBlocksToJS(false);
+      scheduleAutosave();
+    }
+
+    function renderBlocksWorkspace() {
+      const ws = document.getElementById('blocksWorkspace');
+      if (project.blocks.length === 0) {
+        ws.innerHTML = '<div style="color:var(--muted); font-size:0.84rem; padding:24px; text-align:center; border:1px dashed var(--border-bright); border-radius:10px;">Drag or click blocks on the left to build visual game rules!</div>';
+        return;
+      }
+      const makeActionHTML = (blk, indent) => {
+        const def = BLOCK_DEFS[blk.type] || { cat: 'blk-motion' };
+        return `
+          <div class="placed-block ${def.cat}" style="margin-left:${indent}px;">
+            <div>${renderSingleBlockInputs(blk, `((v,s)=>updateBlockParam(${blk.id},v,s))`)}</div>
+            <button class="btn btn-xs" style="background:rgba(0,0,0,0.3); color:#fff;" onclick="deleteLogicBlock(${blk.id})">×</button>
+          </div>
+        `;
+      };
+      ws.innerHTML = project.blocks.map(blk => {
+        let html = makeActionHTML(blk, 0);
+        if (blk.children && blk.children.length) {
+          html += blk.children.map(ch => makeActionHTML(ch, 24)).join('');
+        }
+        return html;
+      }).join('');
+    }
+
+    function blockActionToJS(b, indent = '  ') {
+      if (b.type === 'jump') return `${indent}player.jump(${b.param1});`;
+      if (b.type === 'move') return `${indent}player.move(${b.param1}, ${b.param2 || 0});`;
+      if (b.type === 'playAnim') return `${indent}player.playAnim('${b.param1}');`;
+      if (b.type === 'spawnProj') return `${indent}spawnProjectile('p1', ${b.param1}, '${b.param2 || '#22d3ee'}');`;
+      if (b.type === 'dealDamage') return `${indent}game.dealDamage('${b.param1}', ${b.param2 || 10});`;
+      if (b.type === 'addScore') return `${indent}game.addScore(${b.param1});`;
+      if (b.type === 'camShake') return `${indent}camera.shake(${b.param1});`;
+      if (b.type === 'playSfx') return `${indent}game.playSound('${b.param1}');`;
+      return '';
+    }
+
+    function convertBlocksToJS(toastOnSync = true) {
+      const lines = ['// Auto-generated from Visual Blocks (Editable Live JS)'];
+      project.blocks.forEach(blk => {
+        if (blk.type === 'onKey') {
+          lines.push(`onKeyPress('${blk.param1}', () => {`);
+          (blk.children || []).forEach(ch => lines.push(blockActionToJS(ch, '  ')));
+          lines.push('});\n');
+        } else if (blk.type === 'onCollide') {
+          lines.push(`onCollision('${blk.param1}', () => {`);
+          (blk.children || []).forEach(ch => lines.push(blockActionToJS(ch, '  ')));
+          lines.push('});\n');
+        } else {
+          lines.push(blockActionToJS(blk, ''));
+        }
+      });
+      project.customJS = lines.join('\n');
+      document.getElementById('liveJsTextarea').value = project.customJS;
+      if (toastOnSync) showToast('Synced Visual Blocks → JavaScript!');
+    }
+
+    function setLogicMode(mode) {
+      project.logicMode = mode;
+      document.getElementById('modeBlocksBtn').className = 'btn btn-xs ' + (mode === 'blocks' ? 'btn-primary' : 'btn-secondary');
+      document.getElementById('modeCodeBtn').className = 'btn btn-xs ' + (mode === 'code' ? 'btn-primary' : 'btn-secondary');
+      document.getElementById('visualBlocksPane').style.display = mode === 'blocks' ? 'grid' : 'none';
+      document.getElementById('liveCodePane').classList.toggle('active', mode === 'code');
+      if (mode === 'code' && !document.getElementById('liveJsTextarea').value.trim()) convertBlocksToJS(false);
+    }
+
+    // Compiled Runtime Hooks for User Scripts & Chatbase Injections
+    let compiledHooks = { onKey: [], onCollision: [], onUpdate: [] };
+
+    function compileAndApplyUserLogic(extraScript = '') {
+      const code = extraScript
+        ? (document.getElementById('liveJsTextarea').value + '\n\n// Injected Chatbase AI Script\n' + extraScript)
+        : document.getElementById('liveJsTextarea').value;
+
+      project.customJS = code;
+      document.getElementById('liveJsTextarea').value = code;
+
+      const nextHooks = { onKey: [], onCollision: [], onUpdate: [] };
+      const onKeyPress = (keyCode, fn) => nextHooks.onKey.push({ keyCode, fn });
+      const onCollision = (tag, fn) => nextHooks.onCollision.push({ tag, fn });
+      const onUpdate = (fn) => nextHooks.onUpdate.push(fn);
+
+      try {
+        const factory = new Function(
+          'onKeyPress', 'onCollision', 'onUpdate', 'player', 'player2', 'game', 'camera', 'spawnProjectile',
+          code
+        );
+        // Validate script compiles and registers handlers cleanly
+        factory(onKeyPress, onCollision, onUpdate, runtimeApi.player, runtimeApi.player2, runtimeApi.game, runtimeApi.camera, runtimeApi.spawnProjectile);
+        compiledHooks = nextHooks;
+        scheduleAutosave();
+        showToast('Compiled & applied game script!');
+        return true;
+      } catch (err) {
+        showToast('Script Error: ' + err.message);
+        console.error('User Script Error:', err);
+        return false;
+      }
+    }
+
+    /* =========================================================================
+       6. CHATBASE AI CO-PILOT SIDEBAR HELPERS (RIGHT PANEL)
+       ========================================================================= */
+    const AI_PROMPTS = {
+      mario: `Write clean JavaScript for SpriteCraft Studio using ONLY its built-in API:
+- onKeyPress('Space', fn)
+- player.jump(force)
+- camera.shake(intensity)
+- game.playSound('jump' | 'coin' | 'laser' | 'punch')
+Goal: Create a responsive Mario-style double-jump with a tiny screen shake and jump SFX.`,
+      mugen: `Write clean JavaScript for SpriteCraft Studio 2P Fighter mode using ONLY its built-in API:
+- onKeyPress('KeyF', fn) / onKeyPress('KeyG', fn)
+- player.playAnim('Attack_Light' | 'Attack_Special')
+- spawnProjectile('p1', speed, color)
+- game.dealDamage('Player2', amount)
+- camera.shake(intensity)
+Goal: Create a 2-hit M.U.G.E.N. combo where F triggers a fast punch and G launches a glowing special projectile.`,
+      patrol: `Write clean JavaScript for SpriteCraft Studio using ONLY its built-in API:
+- onUpdate((dt) => { ... })
+- onCollision('Enemy', fn)
+- game.addScore(points)
+- camera.shake(intensity)
+Goal: When colliding with an Enemy, shake the camera and play a punch sound, and give +50 score when hitting Goal.`
+    };
+
+    function copyAiPrompt(kind) {
+      const text = AI_PROMPTS[kind] || AI_PROMPTS.mario;
+      navigator.clipboard?.writeText(text).then(() => {
+        showToast('Prompt copied! Paste into Chatbase.');
+      }).catch(() => {
+        showToast('Copy failed — check clipboard permissions');
+      });
+    }
+
+    function fillDemoAIScript() {
+      document.getElementById('aiInjectInput').value =
+`// AI-Generated Super Dash & Combo Script
+onKeyPress('KeyE', () => {
+  player.move(65, -80);
+  player.playAnim('Attack_Special');
+  spawnProjectile('p1', 500, '#f43f5e');
+  camera.shake(4);
+  game.playSound('laser');
+});`;
+    }
+
+    function injectAIScript() {
+      const code = document.getElementById('aiInjectInput').value.trim();
+      if (!code) return showToast('Paste a JS snippet from Chatbase first!');
+      if (compileAndApplyUserLogic(code)) {
+        document.getElementById('aiInjectInput').value = '';
+        if (!idePlaying) toggleIDEPlay();
+      }
+    }
+
+    /* =========================================================================
+       7. LEVEL EDITOR, PARALLAX, CAMERA FOLLOW & 2P VERSUS ENGINE
+       ========================================================================= */
+    const levelCanvas = document.getElementById('studioLevelCanvas');
+    const lCtx = levelCanvas.getContext('2d');
+
+    let selectedTile = 1;
+    let levelPainting = false;
+    let levelErase = false;
+    let idePlaying = false;
+
+    const camera = { x: 0, y: 0, shakeTimer: 0, shakeMag: 0 };
+    const runtime = {
+      score: 0,
+      win: false,
+      koWinner: null,
+      checkpoint: null,
+      p1: { x: 64, y: 220, vx: 0, vy: 0, w: 24, h: 26, facing: 1, grounded: false, hp: 100, anim: 'Idle', animTime: 0, atkTimer: 0, hurtTimer: 0 },
+      p2: { x: 480, y: 220, vx: 0, vy: 0, w: 24, h: 26, facing: -1, grounded: false, hp: 100, anim: 'Idle', animTime: 0, atkTimer: 0, hurtTimer: 0 },
+      gems: [],
+      enemies: [],
+      movingPlats: [],
+      projectiles: [],
+      particles: []
+    };
+
+    const runtimeApi = {
+      player: {
+        jump: (force = project.settings.jump) => {
+          if (runtime.p1.grounded || project.settings.gravity === 0) {
+            runtime.p1.vy = -force;
+            runtime.p1.grounded = false;
+            runtime.p1.anim = 'Jump';
+          }
+        },
+        move: (dx = 0, dy = 0) => {
+          runtime.p1.x = Math.max(0, Math.min(WORLD_COLS * TILE_SIZE - runtime.p1.w, runtime.p1.x + dx * runtime.p1.facing));
+          runtime.p1.y = Math.max(0, Math.min(WORLD_ROWS * TILE_SIZE - runtime.p1.h, runtime.p1.y + dy));
+        },
+        playAnim: (state) => {
+          runtime.p1.anim = state;
+          runtime.p1.animTime = 0;
+          if (state.startsWith('Attack')) runtime.p1.atkTimer = 0.25;
+        }
+      },
+      player2: {
+        jump: (force = project.settings.jump) => {
+          if (runtime.p2.grounded) { runtime.p2.vy = -force; runtime.p2.grounded = false; }
+        }
+      },
+      camera: {
+        shake: (intensity = 5) => { camera.shakeMag = intensity; camera.shakeTimer = 0.18; }
+      },
+      spawnProjectile: (owner = 'p1', speed = 420, color = '#22d3ee') => {
+        const src = owner === 'p2' ? runtime.p2 : runtime.p1;
+        runtime.projectiles.push({
+          owner,
+          x: src.x + (src.facing > 0 ? src.w : -8),
+          y: src.y + src.h * 0.4,
+          vx: speed * src.facing,
+          w: 10, h: 6,
+          color,
+          life: 1.6
+        });
+      },
+      game: {
+        addScore: (delta = 10) => { runtime.score += delta; },
+        playSound: (kind) => playRetroSFX(kind),
+        dealDamage: (target = 'Player2', amount = 10) => {
+          if (target === 'Player2' && project.settings.twoPlayerMode) {
+            const dist = Math.hypot((runtime.p1.x + 12) - (runtime.p2.x + 12), (runtime.p1.y + 13) - (runtime.p2.y + 13));
+            if (dist < 56) applyDamageTo(runtime.p2, amount, runtime.p1.facing);
+          } else if (target === 'Enemy') {
+            runtime.enemies.forEach(en => {
+              if (!en.dead && Math.hypot(en.x - runtime.p1.x, en.y - runtime.p1.y) < 58) {
+                en.dead = true; spawnBurst(en.x + 12, en.y + 12, '#ec4899', 12);
+              }
+            });
+          }
+        }
+      }
+    };
+
+    function spawnBurst(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        runtime.particles.push({ x, y, vx: (Math.random() - 0.5) * 200, vy: (Math.random() - 0.7) * 200, life: 0.4, color });
+      }
+    }
+
+    function applyDamageTo(target, dmg, dir) {
+      if (target.hurtTimer > 0 || runtime.koWinner) return;
+      target.hp = Math.max(0, target.hp - dmg);
+      target.hurtTimer = 0.28;
+      target.anim = 'Hurt';
+      target.vx = dir * 180;
+      target.vy = -170;
+      camera.shakeMag = 6; camera.shakeTimer = 0.16;
+      spawnBurst(target.x + 12, target.y + 12, '#f43f5e', 10);
+      playRetroSFX('punch');
+      if (target.hp <= 0) {
+        runtime.koWinner = target === runtime.p2 ? 'PLAYER 1 WINS! (K.O.)' : 'PLAYER 2 WINS! (K.O.)';
+        playRetroSFX('ko');
+      }
+    }
+
+    function selectLevelTile(id, btn) {
+      selectedTile = id;
+      document.querySelectorAll('#levelPaletteBar .tile-chip').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function updateLevelPhysics(key, val) {
+      project.settings[key] = Number(val);
+      scheduleAutosave();
+    }
+
+    function resetLevelRuntime() {
+      runtime.score = 0;
+      runtime.win = false;
+      runtime.koWinner = null;
+      runtime.checkpoint = null;
+      runtime.gems = [];
+      runtime.enemies = [];
+      runtime.movingPlats = [];
+      runtime.projectiles = [];
+      runtime.particles = [];
+      camera.x = 0; camera.y = 0;
+
+      let p1x = 64, p1y = 220, p2x = 480, p2y = 220;
+      for (let r = 0; r < WORLD_ROWS; r++) {
+        for (let c = 0; c < WORLD_COLS; c++) {
+          const t = project.grid[r][c];
+          if (t === 8) { p1x = c * TILE_SIZE + 4; p1y = r * TILE_SIZE + 4; }
+          if (t === 11) { p2x = c * TILE_SIZE + 4; p2y = r * TILE_SIZE + 4; }
+          if (t === 5) runtime.gems.push({ r, c, taken: false });
+          if (t === 6) runtime.enemies.push({ x: c * TILE_SIZE + 4, y: r * TILE_SIZE + 8, w: 24, h: 24, vx: 75, dead: false });
+          if (t === 9) runtime.movingPlats.push({ baseX: c * TILE_SIZE, x: c * TILE_SIZE, y: r * TILE_SIZE, w: 64, h: 12, dir: 1, range: 64 });
+        }
+      }
+      Object.assign(runtime.p1, { x: p1x, y: p1y, vx: 0, vy: 0, facing: 1, hp: 100, anim: 'Idle', atkTimer: 0, hurtTimer: 0 });
+      Object.assign(runtime.p2, { x: p2x, y: p2y, vx: 0, vy: 0, facing: -1, hp: 100, anim: 'Idle', atkTimer: 0, hurtTimer: 0 });
+    }
+
+    function toggleIDEPlay() {
+      if (idePlaying) return stopIDEPlay();
+      idePlaying = true;
+      document.getElementById('idePlayBtn').style.display = 'none';
+      document.getElementById('ideStopBtn').style.display = 'inline-flex';
+      document.getElementById('levelStatusText').textContent = project.settings.twoPlayerMode
+        ? '▶ 2P VERSUS: P1 (WASD + F/G) vs P2 (Arrows + K/L)'
+        : '▶ PLAYING · WASD/Arrows + Space · R to Restart';
+      compileAndApplyUserLogic();
+      resetLevelRuntime();
+      switchCenterTab('level', document.querySelector('.center-tab'));
+    }
+
+    function stopIDEPlay() {
+      idePlaying = false;
+      document.getElementById('idePlayBtn').style.display = 'inline-flex';
+      document.getElementById('ideStopBtn').style.display = 'none';
+      document.getElementById('levelStatusText').textContent = 'Edit Mode · Drag to paint · Right-click erase';
+    }
+
+    function paintLevelAt(e) {
+      if (idePlaying) return;
+      const rect = levelCanvas.getBoundingClientRect();
+      const canvasX = ((e.clientX - rect.left) / rect.width) * levelCanvas.width + camera.x;
+      const canvasY = ((e.clientY - rect.top) / rect.height) * levelCanvas.height;
+      const c = Math.floor(canvasX / TILE_SIZE);
+      const r = Math.floor(canvasY / TILE_SIZE);
+      if (r < 0 || r >= WORLD_ROWS || c < 0 || c >= WORLD_COLS) return;
+      const val = levelErase ? 0 : selectedTile;
+      if (val === 8 || val === 11) {
+        for (let rr = 0; rr < WORLD_ROWS; rr++)
+          for (let cc = 0; cc < WORLD_COLS; cc++)
+            if (project.grid[rr][cc] === val) project.grid[rr][cc] = 0;
+      }
+      project.grid[r][c] = val;
+    }
+
+    levelCanvas.addEventListener('contextmenu', e => e.preventDefault());
+    levelCanvas.addEventListener('pointerdown', e => {
+      if (idePlaying) return;
+      levelPainting = true;
+      levelErase = e.button === 2;
+      paintLevelAt(e);
+    });
+    levelCanvas.addEventListener('pointermove', e => { if (levelPainting) paintLevelAt(e); });
+    window.addEventListener('pointerup', () => {
+      if (levelPainting) { levelPainting = false; scheduleAutosave(); }
+    });
+
+    function respawnP1() {
+      if (runtime.checkpoint) {
+        runtime.p1.x = runtime.checkpoint.x;
+        runtime.p1.y = runtime.checkpoint.y;
+      } else {
+        resetLevelRuntime();
+      }
+      runtime.p1.vx = 0; runtime.p1.vy = 0;
+    }
+
+    function fireCollisionHook(tag) {
+      for (const h of compiledHooks.onCollision) {
+        if (h.tag === tag) { try { h.fn(); } catch {} }
+      }
+    }
+
+    function stepEntityPhysics(ent, moveLeft, moveRight, moveUp, moveDown, jumpPressed, dt, isP1) {
+      const spd = project.settings.speed;
+      if (ent.hurtTimer <= 0) {
+        if (moveLeft) { ent.vx = -spd; ent.facing = -1; }
+        else if (moveRight) { ent.vx = spd; ent.facing = 1; }
+        else ent.vx = 0;
+      }
+
+      if (project.settings.gravity === 0) {
+        // Top-Down RPG 4-way movement
+        ent.vy = moveUp ? -spd : moveDown ? spd : 0;
+      } else {
+        if (jumpPressed && ent.grounded) {
+          ent.vy = -project.settings.jump;
+          ent.grounded = false;
+          playRetroSFX('jump');
+        }
+        ent.vy = Math.min(ent.vy + project.settings.gravity * dt, 780);
+      }
+
+      // X Axis + solid wall (1)
+      ent.x = Math.max(0, Math.min(WORLD_COLS * TILE_SIZE - ent.w, ent.x + ent.vx * dt));
+      for (let r = 0; r < WORLD_ROWS; r++) {
+        for (let c = 0; c < WORLD_COLS; c++) {
+          if (project.grid[r][c] !== 1) continue;
+          const tx = c * TILE_SIZE, ty = r * TILE_SIZE;
+          if (ent.x < tx + TILE_SIZE && ent.x + ent.w > tx && ent.y < ty + TILE_SIZE && ent.y + ent.h > ty) {
+            if (ent.vx > 0) ent.x = tx - ent.w;
+            else if (ent.vx < 0) ent.x = tx + TILE_SIZE;
+          }
+        }
+      }
+
+      // Y Axis + solid (1) + one-way platform (2) + moving platforms
+      const prevBottom = ent.y + ent.h;
+      ent.y += ent.vy * dt;
+      ent.grounded = false;
+
+      for (let r = 0; r < WORLD_ROWS; r++) {
+        for (let c = 0; c < WORLD_COLS; c++) {
+          const cell = project.grid[r][c];
+          if (cell !== 1 && cell !== 2) continue;
+          const tx = c * TILE_SIZE, ty = r * TILE_SIZE;
+          if (ent.x < tx + TILE_SIZE && ent.x + ent.w > tx && ent.y < ty + TILE_SIZE && ent.y + ent.h > ty) {
+            if (cell === 1) {
+              if (ent.vy > 0) { ent.y = ty - ent.h; ent.vy = 0; ent.grounded = true; }
+              else if (ent.vy < 0) { ent.y = ty + TILE_SIZE; ent.vy = 0; }
+            } else if (cell === 2 && project.settings.gravity > 0 && ent.vy >= 0 && prevBottom <= ty + 9) {
+              ent.y = ty - ent.h; ent.vy = 0; ent.grounded = true;
+            }
+          }
+        }
+      }
+
+      for (const mp of runtime.movingPlats) {
+        if (ent.x < mp.x + mp.w && ent.x + ent.w > mp.x && ent.y + ent.h >= mp.y && prevBottom <= mp.y + 10 && ent.vy >= 0) {
+          ent.y = mp.y - ent.h; ent.vy = 0; ent.grounded = true;
+        }
+      }
+
+      if (ent.atkTimer > 0) ent.atkTimer -= dt;
+      if (ent.hurtTimer > 0) ent.hurtTimer -= dt;
+      ent.animTime += dt;
+      if (ent.hurtTimer > 0) ent.anim = 'Hurt';
+      else if (ent.atkTimer > 0) { /* keep attack anim */ }
+      else if (!ent.grounded && project.settings.gravity > 0) ent.anim = 'Jump';
+      else if (Math.abs(ent.vx) > 10) ent.anim = 'Walk';
+      else ent.anim = 'Idle';
+
+      // Tile triggers for P1
+      if (isP1) {
+        for (let r = 0; r < WORLD_ROWS; r++) {
+          for (let c = 0; c < WORLD_COLS; c++) {
+            const cell = project.grid[r][c];
+            const tx = c * TILE_SIZE, ty = r * TILE_SIZE;
+            if (cell === 3 && ent.x < tx + TILE_SIZE && ent.x + ent.w > tx && ent.y + ent.h > ty + 16 && ent.y < ty + TILE_SIZE) {
+              ent.vy = -project.settings.jump * 1.4; ent.grounded = false;
+              playRetroSFX('jump'); fireCollisionHook('Bounce');
+            } else if (cell === 4 && ent.x + 4 < tx + TILE_SIZE - 4 && ent.x + ent.w - 4 > tx + 4 && ent.y + 6 < ty + TILE_SIZE && ent.y + ent.h > ty + 16) {
+              playRetroSFX('punch'); respawnP1(); return;
+            } else if (cell === 10 && ent.x < tx + TILE_SIZE && ent.x + ent.w > tx && ent.y < ty + TILE_SIZE && ent.y + ent.h > ty) {
+              if (!runtime.checkpoint || runtime.checkpoint.x !== tx) {
+                runtime.checkpoint = { x: tx, y: ty - 4 };
+                playRetroSFX('coin'); fireCollisionHook('Checkpoint');
+              }
+            } else if (cell === 7 && ent.x < tx + TILE_SIZE && ent.x + ent.w > tx && ent.y < ty + TILE_SIZE && ent.y + ent.h > ty) {
+              if (!runtime.win) {
+                runtime.win = true;
+                playRetroSFX('coin'); fireCollisionHook('Goal');
+              }
+            }
+          }
+        }
+        if (ent.y > WORLD_ROWS * TILE_SIZE + 30) respawnP1();
+      }
+    }
+
+    function updateLevelGame(dt) {
+      // Allow horizontal editor pan with A/D or Arrow keys while editing
+      if (!idePlaying) {
+        if (keys['ArrowRight'] || keys['KeyD']) camera.x = Math.min(WORLD_COLS * TILE_SIZE - levelCanvas.width, camera.x + 320 * dt);
+        if (keys['ArrowLeft'] || keys['KeyA']) camera.x = Math.max(0, camera.x - 320 * dt);
+        return;
+      }
+
+      if (keys['KeyR']) resetLevelRuntime();
+      if (runtime.win || runtime.koWinner) {
+        runtime.particles = runtime.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; return p.life > 0; });
+        return;
+      }
+
+      // Run compiled key hooks & update hooks
+      for (const kh of compiledHooks.onKey) {
+        if (justPressedKeys.has(kh.keyCode)) {
+          try { kh.fn(); } catch {}
+        }
+      }
+      justPressedKeys.clear();
+      for (const uh of compiledHooks.onUpdate) { try { uh(dt); } catch {} }
+
+      // Moving platforms
+      for (const mp of runtime.movingPlats) {
+        mp.x += mp.dir * 70 * dt;
+        if (mp.x > mp.baseX + mp.range || mp.x < mp.baseX - mp.range) mp.dir *= -1;
+      }
+
+      // P1 Controls
+      if (project.settings.twoPlayerMode) {
+        stepEntityPhysics(runtime.p1, keys['KeyA'], keys['KeyD'], keys['KeyW'], keys['KeyS'], keys['KeyW'], dt, true);
+        // P2 Controls (Arrows + K/L)
+        stepEntityPhysics(runtime.p2, keys['ArrowLeft'], keys['ArrowRight'], keys['ArrowUp'], keys['ArrowDown'], keys['ArrowUp'], dt, false);
+        if (justPressedKeys.has('KeyK') || keys['KeyK']) {
+          if (runtime.p2.atkTimer <= 0) {
+            runtime.p2.anim = 'Attack_Light'; runtime.p2.atkTimer = 0.25;
+            if (Math.hypot(runtime.p1.x - runtime.p2.x, runtime.p1.y - runtime.p2.y) < 56) {
+              applyDamageTo(runtime.p1, 12, runtime.p2.facing);
+            }
+          }
+        }
+        if (keys['KeyL'] && runtime.p2.atkTimer <= 0) {
+          runtime.p2.anim = 'Attack_Special'; runtime.p2.atkTimer = 0.35;
+          runtimeApi.spawnProjectile('p2', 440, '#a855f7');
+          playRetroSFX('laser');
+        }
+      } else {
+        stepEntityPhysics(
+          runtime.p1,
+          keys['ArrowLeft'] || keys['KeyA'],
+          keys['ArrowRight'] || keys['KeyD'],
+          keys['ArrowUp'] || keys['KeyW'],
+          keys['ArrowDown'] || keys['KeyS'],
+          keys['ArrowUp'] || keys['KeyW'] || keys['Space'],
+          dt, true
+        );
+      }
+
+      // Gems
+      for (const g of runtime.gems) {
+        if (g.taken) continue;
+        const gx = g.c * TILE_SIZE + 8, gy = g.r * TILE_SIZE + 8;
+        if (runtime.p1.x < gx + 16 && runtime.p1.x + runtime.p1.w > gx && runtime.p1.y < gy + 16 && runtime.p1.y + runtime.p1.h > gy) {
+          g.taken = true;
+          runtime.score += 10;
+          spawnBurst(gx + 8, gy + 8, '#10b981', 8);
+          playRetroSFX('coin');
+          fireCollisionHook('Gem');
+        }
+      }
+
+      // Enemies
+      for (const en of runtime.enemies) {
+        if (en.dead) continue;
+        en.x += en.vx * dt;
+        const cl = Math.floor(en.x / TILE_SIZE), cr = Math.floor((en.x + en.w) / TILE_SIZE);
+        const rm = Math.floor((en.y + 12) / TILE_SIZE), rb = Math.floor((en.y + en.h + 4) / TILE_SIZE);
+        if (en.x < 0 || en.x + en.w > WORLD_COLS * TILE_SIZE || project.grid[rm]?.[en.vx < 0 ? cl : cr] === 1 || (project.settings.gravity > 0 && project.grid[rb]?.[en.vx < 0 ? cl : cr] === 0)) {
+          en.vx *= -1;
+        }
+        if (runtime.p1.x < en.x + en.w - 3 && runtime.p1.x + runtime.p1.w > en.x + 3 && runtime.p1.y < en.y + en.h && runtime.p1.y + runtime.p1.h > en.y + 4) {
+          fireCollisionHook('Enemy');
+          if (runtime.p1.vy > 0 && runtime.p1.y + runtime.p1.h - runtime.p1.vy * dt <= en.y + 12) {
+            en.dead = true; runtime.p1.vy = -project.settings.jump * 0.78;
+            runtime.score += 25; spawnBurst(en.x + 12, en.y + 12, '#ec4899', 10); playRetroSFX('punch');
+          } else {
+            respawnP1(); return;
+          }
+        }
+      }
+
+      // Projectiles + Hitbox collision
+      runtime.projectiles = runtime.projectiles.filter(pr => {
+        pr.x += pr.vx * dt; pr.life -= dt;
+        if (pr.owner === 'p1') {
+          for (const en of runtime.enemies) {
+            if (!en.dead && pr.x < en.x + en.w && pr.x + pr.w > en.x && pr.y < en.y + en.h && pr.y + pr.h > en.y) {
+              en.dead = true; runtime.score += 25; spawnBurst(en.x + 12, en.y + 12, pr.color, 10); playRetroSFX('punch'); return false;
+            }
+          }
+          if (project.settings.twoPlayerMode && pr.x < runtime.p2.x + runtime.p2.w && pr.x + pr.w > runtime.p2.x && pr.y < runtime.p2.y + runtime.p2.h && pr.y + pr.h > runtime.p2.y) {
+            applyDamageTo(runtime.p2, 15, Math.sign(pr.vx)); return false;
+          }
+        } else if (pr.owner === 'p2' && pr.x < runtime.p1.x + runtime.p1.w && pr.x + pr.w > runtime.p1.x && pr.y < runtime.p1.y + runtime.p1.h && pr.y + pr.h > runtime.p1.y) {
+          applyDamageTo(runtime.p1, 15, Math.sign(pr.vx)); return false;
+        }
+        return pr.life > 0 && pr.x > 0 && pr.x < WORLD_COLS * TILE_SIZE;
+      });
+
+      // Camera Follow + Screen Shake
+      if (project.settings.cameraFollow && !project.settings.twoPlayerMode) {
+        const targetCamX = Math.max(0, Math.min(WORLD_COLS * TILE_SIZE - levelCanvas.width, runtime.p1.x - levelCanvas.width * 0.4));
+        camera.x += (targetCamX - camera.x) * Math.min(1, 8 * dt);
+      } else {
+        camera.x = 0;
+      }
+      if (camera.shakeTimer > 0) camera.shakeTimer -= dt;
+
+      runtime.particles = runtime.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; return p.life > 0; });
+    }
+
+    function drawParallaxBackground(ctx, w, h, camX) {
+      const bgColors = {
+        cyber: ['#090d1a', '#1e1b4b', '#312e81'],
+        meadow: ['#0c1c2c', '#14532d', '#166534'],
+        dojo: ['#1a0b12', '#4c0519', '#881337'],
+        space: ['#02040a', '#0f172a', '#1e293b']
+      }[project.bgTheme] || ['#090d1a', '#1e1b4b', '#312e81'];
+
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, bgColors[0]); grad.addColorStop(1, bgColors[1]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      if (project.customBgDataUrl) {
+        const img = preloadCustomImage(project.customBgDataUrl);
+        if (img && img.complete) {
+          const offset = -(camX * 0.25) % w;
+          ctx.drawImage(img, offset, 0, w, h);
+          ctx.drawImage(img, offset + w, 0, w, h);
+          return;
+        }
+      }
+
+      // Layer 1: Distant stars/grid
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      for (let i = 0; i < 24; i++) {
+        const sx = ((i * 89 - camX * 0.15) % w + w) % w;
+        const sy = (i * 47) % (h * 0.65);
+        ctx.fillRect(sx, sy, 2, 2);
+      }
+      // Layer 2: Midground silhouettes
+      ctx.fillStyle = bgColors[2];
+      ctx.globalAlpha = 0.35;
+      for (let i = 0; i < 10; i++) {
+        const bx = ((i * 110 - camX * 0.35) % (w + 140) + (w + 140)) % (w + 140) - 70;
+        const bh = 60 + (i % 3) * 42;
+        ctx.fillRect(bx, h - bh, 78, bh);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawPlayerCharacter(ctx, ent, isP2, now) {
+      const customSprite = !isP2 && project.assets.activeSpriteId.startsWith('custom-')
+        ? project.assets.customSprites.find(s => s.id === project.assets.activeSpriteId)
+        : null;
+
+      ctx.save();
+      ctx.translate(ent.x + ent.w / 2, ent.y + ent.h / 2);
+      if (ent.facing < 0) ctx.scale(-1, 1);
+
+      if (customSprite) {
+        const img = preloadCustomImage(customSprite.dataUrl);
+        if (img && img.complete) ctx.drawImage(img, -ent.w / 2, -ent.h / 2, ent.w, ent.h);
+      } else if (!isP2) {
+        const frames = project.animations[ent.anim] || project.animations.Idle;
+        const fIdx = Math.floor(ent.animTime * 8) % frames.length;
+        const fr = frames[fIdx];
+        const fc = getFrameCanvas(fr, project.spriteSize.w, project.spriteSize.h);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(fc, -ent.w / 2, -ent.h / 2, ent.w, ent.h);
+      } else {
+        // Player 2 Cyan Fighter
+        ctx.fillStyle = ent.hurtTimer > 0 ? '#fff' : '#22d3ee';
+        ctx.fillRect(-ent.w / 2, -ent.h / 2, ent.w, ent.h);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(2, -6, 5, 5);
+      }
+
+      // Draw M.U.G.E.N. Hitbox / Hurtbox overlays if enabled
+      if (project.settings.showHitboxes) {
+        const frames = project.animations[ent.anim] || project.animations.Idle;
+        const fr = frames[0];
+        if (!isP2 && fr) {
+          const sx = ent.w / project.spriteSize.w, sy = ent.h / project.spriteSize.h;
+          if (fr.hurtbox) {
+            ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.5;
+            ctx.strokeRect(-ent.w / 2 + fr.hurtbox.x * sx, -ent.h / 2 + fr.hurtbox.y * sy, fr.hurtbox.w * sx, fr.hurtbox.h * sy);
+          }
+          if (fr.hitbox && ent.atkTimer > 0) {
+            ctx.strokeStyle = '#f43f5e'; ctx.fillStyle = 'rgba(244,63,94,0.28)';
+            ctx.fillRect(-ent.w / 2 + fr.hitbox.x * sx, -ent.h / 2 + fr.hitbox.y * sy, fr.hitbox.w * sx, fr.hitbox.h * sy);
+            ctx.strokeRect(-ent.w / 2 + fr.hitbox.x * sx, -ent.h / 2 + fr.hitbox.y * sy, fr.hitbox.w * sx, fr.hitbox.h * sy);
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    function renderLevelCanvas(now) {
+      const W = levelCanvas.width, H = levelCanvas.height;
+      const sx = camera.shakeTimer > 0 ? (Math.random() - 0.5) * camera.shakeMag * 2 : 0;
+      const sy = camera.shakeTimer > 0 ? (Math.random() - 0.5) * camera.shakeMag * 2 : 0;
+
+      drawParallaxBackground(lCtx, W, H, camera.x);
+
+      lCtx.save();
+      lCtx.translate(-camera.x + sx, sy);
+
+      // Editor Grid
+      if (!idePlaying) {
+        lCtx.strokeStyle = 'rgba(255,255,255,0.05)';
+        lCtx.lineWidth = 1;
+        for (let c = 0; c <= WORLD_COLS; c++) {
+          lCtx.beginPath(); lCtx.moveTo(c * TILE_SIZE, 0); lCtx.lineTo(c * TILE_SIZE, H); lCtx.stroke();
+        }
+        for (let r = 0; r <= WORLD_ROWS; r++) {
+          lCtx.beginPath(); lCtx.moveTo(0, r * TILE_SIZE); lCtx.lineTo(WORLD_COLS * TILE_SIZE, r * TILE_SIZE); lCtx.stroke();
+        }
+      }
+
+      // Draw Static Map Tiles
+      for (let r = 0; r < WORLD_ROWS; r++) {
+        for (let c = 0; c < WORLD_COLS; c++) {
+          const t = project.grid[r][c];
+          if (!t) continue;
+          const tx = c * TILE_SIZE, ty = r * TILE_SIZE;
+          if (t === 1) {
+            lCtx.fillStyle = '#1e293b'; lCtx.fillRect(tx + 1, ty + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+            lCtx.fillStyle = '#6366f1'; lCtx.fillRect(tx + 1, ty + 1, TILE_SIZE - 2, 5);
+          } else if (t === 2) {
+            lCtx.fillStyle = '#22d3ee'; lCtx.fillRect(tx + 1, ty + 2, TILE_SIZE - 2, 8);
+          } else if (t === 3) {
+            lCtx.fillStyle = '#a855f7'; lCtx.fillRect(tx + 4, ty + 20, 24, 11);
+          } else if (t === 4) {
+            lCtx.fillStyle = '#f43f5e';
+            lCtx.beginPath(); lCtx.moveTo(tx + 4, ty + 31); lCtx.lineTo(tx + 16, ty + 12); lCtx.lineTo(tx + 28, ty + 31); lCtx.fill();
+          } else if (!idePlaying && t === 5) {
+            lCtx.fillStyle = '#10b981'; lCtx.beginPath(); lCtx.arc(tx + 16, ty + 16, 7, 0, Math.PI * 2); lCtx.fill();
+          } else if (!idePlaying && t === 6) {
+            lCtx.fillStyle = '#ec4899'; lCtx.fillRect(tx + 4, ty + 8, 24, 24);
+          } else if (t === 7) {
+            lCtx.fillStyle = '#e2e8f0'; lCtx.fillRect(tx + 14, ty + 4, 3, 27);
+            lCtx.fillStyle = '#f59e0b'; lCtx.fillRect(tx + 17, ty + 5, 11, 10);
+          } else if (t === 10) {
+            lCtx.fillStyle = '#94a3b8'; lCtx.fillRect(tx + 14, ty + 8, 3, 24);
+            lCtx.fillStyle = '#fbbf24'; lCtx.fillRect(tx + 17, ty + 9, 9, 8);
+          } else if (!idePlaying && t === 8) {
+            lCtx.strokeStyle = '#ffffff'; lCtx.strokeRect(tx + 4, ty + 4, 24, 24);
+          } else if (!idePlaying && t === 11) {
+            lCtx.strokeStyle = '#22d3ee'; lCtx.strokeRect(tx + 4, ty + 4, 24, 24);
+          } else if (!idePlaying && t === 9) {
+            lCtx.fillStyle = '#38bdf8'; lCtx.fillRect(tx, ty + 4, 56, 10);
+          }
+        }
+      }
+
+      if (idePlaying) {
+        for (const mp of runtime.movingPlats) {
+          lCtx.fillStyle = '#38bdf8'; lCtx.fillRect(mp.x, mp.y, mp.w, mp.h);
+        }
+        for (const g of runtime.gems) {
+          if (g.taken) continue;
+          const bob = Math.sin(now / 200 + g.c) * 2.5;
+          lCtx.fillStyle = '#10b981'; lCtx.beginPath(); lCtx.arc(g.c * TILE_SIZE + 16, g.r * TILE_SIZE + 16 + bob, 7, 0, Math.PI * 2); lCtx.fill();
+        }
+        for (const en of runtime.enemies) {
+          if (en.dead) continue;
+          lCtx.fillStyle = '#ec4899'; lCtx.fillRect(en.x, en.y, en.w, en.h);
+          lCtx.fillStyle = '#fff'; lCtx.fillRect(en.x + 5, en.y + 6, 4, 4); lCtx.fillRect(en.x + 15, en.y + 6, 4, 4);
+        }
+        for (const pr of runtime.projectiles) {
+          lCtx.fillStyle = pr.color; lCtx.fillRect(pr.x, pr.y, pr.w, pr.h);
+        }
+
+        drawPlayerCharacter(lCtx, runtime.p1, false, now);
+        if (project.settings.twoPlayerMode) drawPlayerCharacter(lCtx, runtime.p2, true, now);
+
+        for (const p of runtime.particles) {
+          lCtx.fillStyle = p.color; lCtx.globalAlpha = Math.max(0, p.life * 2);
+          lCtx.fillRect(p.x, p.y, 4, 4); lCtx.globalAlpha = 1;
+        }
+      }
+
+      lCtx.restore();
+
+      // Screen-Space HUD (Score & 2P Health Bars + KO / Win)
+      if (idePlaying) {
+        if (project.settings.twoPlayerMode) {
+          // P1 HP Bar
+          lCtx.fillStyle = 'rgba(0,0,0,0.6)'; lCtx.fillRect(16, 14, 210, 18);
+          lCtx.fillStyle = '#10b981'; lCtx.fillRect(18, 16, Math.max(0, (runtime.p1.hp / 100) * 206), 14);
+          lCtx.fillStyle = '#fff'; lCtx.font = 'bold 11px monospace'; lCtx.fillText(`P1 HP ${runtime.p1.hp}`, 24, 27);
+          // P2 HP Bar
+          lCtx.fillStyle = 'rgba(0,0,0,0.6)'; lCtx.fillRect(W - 226, 14, 210, 18);
+          lCtx.fillStyle = '#22d3ee'; lCtx.fillRect(W - 224, 16, Math.max(0, (runtime.p2.hp / 100) * 206), 14);
+          lCtx.fillStyle = '#fff'; lCtx.fillText(`P2 HP ${runtime.p2.hp}`, W - 216, 27);
+        } else {
+          lCtx.fillStyle = 'rgba(15,23,42,0.75)'; lCtx.fillRect(12, 10, 118, 24);
+          lCtx.fillStyle = '#22d3ee'; lCtx.font = 'bold 13px monospace';
+          lCtx.fillText(`SCORE: ${runtime.score}`, 20, 26);
+        }
+
+        if (runtime.win || runtime.koWinner) {
+          lCtx.fillStyle = 'rgba(5,8,18,0.78)'; lCtx.fillRect(0, 0, W, H);
+          lCtx.fillStyle = '#fff'; lCtx.font = '800 28px Inter, sans-serif'; lCtx.textAlign = 'center';
+          lCtx.fillText(runtime.koWinner || 'LEVEL COMPLETE!', W / 2, H / 2 - 10);
+          lCtx.fillStyle = '#22d3ee'; lCtx.font = '600 14px monospace';
+          lCtx.fillText('Press R to Rematch / Replay', W / 2, H / 2 + 20);
+          lCtx.textAlign = 'left';
+        }
+      }
+    }
+
+    /* =========================================================================
+       8. TEMPLATE LOADING, IDE NAVIGATION, AUTOSAVE, JSON & HTML EXPORT
+       ========================================================================= */
+    function loadStarterTemplate(key, silent = false) {
+      if (idePlaying) stopIDEPlay();
+      const tpl = STARTER_LEVELS[key] || STARTER_LEVELS.platformer;
+      project.template = key;
+      project.name = tpl.name;
+      project.bgTheme = tpl.bgTheme;
+      project.settings = { ...tpl.settings };
+      project.grid = tpl.rows.map(row => [...row].map(ch => CHAR_MAP[ch] ?? 0));
+      project.blocks = JSON.parse(JSON.stringify(tpl.blocks));
+
+      document.getElementById('ideProjectName').value = project.name;
+      document.getElementById('ideTemplateSelect').value = key;
+      document.getElementById('bgThemeSelect').value = project.bgTheme;
+      document.getElementById('physGravity').value = project.settings.gravity;
+      document.getElementById('physJump').value = project.settings.jump;
+      document.getElementById('physSpeed').value = project.settings.speed;
+      document.getElementById('chkCameraFollow').checked = project.settings.cameraFollow;
+      document.getElementById('chk2PMode').checked = project.settings.twoPlayerMode;
+      document.getElementById('chkShowBoxes').checked = project.settings.showHitboxes;
+
+      if (key === 'fighter') {
+        project.animations = createDefaultAnimations('fighter');
+        project.assets.activeSpriteId = 'builtin-fighter';
+      }
+
+      renderLeftAssetPanel();
+      renderTimeline();
+      renderPixelEditor();
+      renderBlocksWorkspace();
+      convertBlocksToJS(false);
+      compileAndApplyUserLogic();
+      scheduleAutosave();
+      if (!silent) showToast(`Loaded "${tpl.name}" template!`);
+    }
+
+    function launchStudioIDE(templateKey = null, autoPlay = false) {
+      document.getElementById('ideWorkspace').classList.add('active');
+      document.body.classList.add('ide-open');
+      if (templateKey) loadStarterTemplate(templateKey, true);
+      if (autoPlay && !idePlaying) toggleIDEPlay();
+    }
+
+    function exitStudioIDE() {
+      if (idePlaying) stopIDEPlay();
+      document.getElementById('ideWorkspace').classList.remove('active');
+      document.body.classList.remove('ide-open');
+    }
+
+    function switchCenterTab(tabKey, btn) {
+      document.querySelectorAll('.center-tab').forEach(t => t.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById(`tab-${tabKey}`).classList.add('active');
+      if (tabKey === 'animator') { renderTimeline(); renderPixelEditor(); }
+      if (tabKey === 'logic') { renderBlocksWorkspace(); }
+    }
+
+    // Auto-Save to LocalStorage (safe against large binary quota overflow)
+    let autosaveTimeout = null;
+    function scheduleAutosave() {
+      clearTimeout(autosaveTimeout);
+      document.getElementById('autosaveBadge').textContent = 'Saving...';
+      autosaveTimeout = setTimeout(() => {
+        try {
+          project.name = document.getElementById('ideProjectName').value || 'My Game';
+          localStorage.setItem(STORAGE_AUTOSAVE, JSON.stringify(project));
+          document.getElementById('autosaveBadge').textContent = 'Auto-Saved ✓';
+        } catch (err) {
+          document.getElementById('autosaveBadge').textContent = 'Too large for AutoSave';
+        }
+      }, 600);
+    }
+    document.getElementById('ideProjectName').addEventListener('input', scheduleAutosave);
+
+    function restoreAutosaveIfAvailable() {
+      try {
+        const raw = localStorage.getItem(STORAGE_AUTOSAVE);
+        if (!raw) return false;
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.grid) return false;
+        project = saved;
+        document.getElementById('ideProjectName').value = project.name || 'My Game';
+        document.getElementById('ideTemplateSelect').value = project.template || 'platformer';
+        document.getElementById('bgThemeSelect').value = project.bgTheme || 'cyber';
+        document.getElementById('physGravity').value = project.settings.gravity;
+        document.getElementById('physJump').value = project.settings.jump;
+        document.getElementById('physSpeed').value = project.settings.speed;
+        document.getElementById('chkCameraFollow').checked = project.settings.cameraFollow;
+        document.getElementById('chk2PMode').checked = project.settings.twoPlayerMode;
+        document.getElementById('chkShowBoxes').checked = project.settings.showHitboxes;
+        document.getElementById('liveJsTextarea').value = project.customJS || '';
+        renderLeftAssetPanel(); renderTimeline(); renderPixelEditor(); renderBlocksWorkspace();
+        compileAndApplyUserLogic();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function exportProjectJSON() {
+      const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(project.name || 'spritecraft').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Exported Project JSON!');
+    }
+
+    function importProjectJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.grid) throw new Error('Invalid project JSON');
+          localStorage.setItem(STORAGE_AUTOSAVE, JSON.stringify(parsed));
+          restoreAutosaveIfAvailable();
+          showToast('Imported Project JSON!');
+        } catch (err) {
+          showToast('Import failed: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportSingleHTMLGame() {
+      const title = document.getElementById('ideProjectName').value || 'SpriteCraft 2D Game';
+      const exportPayload = JSON.stringify({
+        grid: project.grid,
+        settings: project.settings,
+        bgTheme: project.bgTheme,
+        spriteSize: project.spriteSize,
+        idlePixels: project.animations.Idle[0]?.pixels || [],
+        customJS: project.customJS
+      });
+      const out = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{margin:0;background:#050811;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}canvas{width:min(96vw,800px);aspect-ratio:20/12;border-radius:10px;border:1px solid #334155;image-rendering:pixelated}p{color:#94a3b8;font-size:13px;margin-top:10px}</style></head><body><canvas id="c" width="640" height="384"></canvas><p><strong>${title}</strong> · WASD / Arrows + Space · R to Restart · Built in SpriteCraft Studio</p><script>const D=${exportPayload};const cv=document.getElementById("c"),x=cv.getContext("2d"),T=32,R=12,C=36,K={};onkeydown=e=>{if(!K[e.code])J.add(e.code);K[e.code]=1;if(e.code==="KeyR")rst()};onkeyup=e=>K[e.code]=0;let J=new Set(),p1={x:64,y:200,vx:0,vy:0,w:24,h:26,f:1,g:0,hp:100},p2={x:480,y:200,vx:0,vy:0,w:24,h:26,f:-1,g:0,hp:100},gems=[],ens=[],prs=[],cam=0,sc=0,win=0,ko=0;const sp=document.createElement("canvas");sp.width=D.spriteSize.w;sp.height=D.spriteSize.h;const sx=sp.getContext("2d");D.idlePixels.forEach((col,i)=>{if(col){sx.fillStyle=col;sx.fillRect(i%sp.width,Math.floor(i/sp.width),1,1)}});const hk={k:[],c:[],u:[]};try{new Function("onKeyPress","onCollision","onUpdate","player","player2","game","camera","spawnProjectile",D.customJS)((k,f)=>hk.k.push({k,f}),(t,f)=>hk.c.push({t,f}),f=>hk.u.push(f),{jump:(v=D.settings.jump)=>{if(p1.g){p1.vy=-v;p1.g=0}},move:(dx,dy)=>{p1.x+=dx*p1.f;p1.y+=dy},playAnim:()=>{}},{},{addScore:d=>sc+=d,playSound:()=>{},dealDamage:(_,a)=>{if(D.settings.twoPlayerMode&&Math.hypot(p1.x-p2.x,p1.y-p2.y)<60){p2.hp=Math.max(0,p2.hp-a);if(p2.hp<=0)ko="P1 WINS!"}}},{shake:()=>{}},(o,spd,col)=>prs.push({o,x:p1.x+12,y:p1.y+10,vx:spd*p1.f,col,l:1.5}))}catch{}function rst(){win=0;ko=0;sc=0;gems=[];ens=[];prs=[];p1.hp=100;p2.hp=100;for(let r=0;r<R;r++)for(let c=0;c<C;c++){let v=D.grid[r][c];if(v===8){p1.x=c*T+4;p1.y=r*T+4}if(v===11){p2.x=c*T+4;p2.y=r*T+4}if(v===5)gems.push({r,c,t:0});if(v===6)ens.push({x:c*T+4,y:r*T+8,w:24,h:24,vx:75,d:0})}}rst();let last=performance.now();function lp(now){let dt=Math.min(.033,(now-last)/1e3);last=now;if(!win&&!ko){hk.k.forEach(h=>{if(J.has(h.k))try{h.f()}catch{}});J.clear();p1.vx=(K.KeyA||K.ArrowLeft)?-D.settings.speed:(K.KeyD||K.ArrowRight)?D.settings.speed:0;if(p1.vx)p1.f=Math.sign(p1.vx);if((K.KeyW||K.ArrowUp||K.Space)&&p1.g){p1.vy=-D.settings.jump;p1.g=0}p1.vy=Math.min(p1.vy+D.settings.gravity*dt,780);p1.x=Math.max(0,Math.min(C*T-p1.w,p1.x+p1.vx*dt));for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(D.grid[r][c]===1){let tx=c*T,ty=r*T;if(p1.x<tx+T&&p1.x+p1.w>tx&&p1.y<ty+T&&p1.y+p1.h>ty)p1.x=p1.vx>0?tx-p1.w:tx+T}let pb=p1.y+p1.h;p1.y+=p1.vy*dt;p1.g=0;for(let r=0;r<R;r++)for(let c=0;c<C;c++){let v=D.grid[r][c];if(v!==1&&v!==2)continue;let tx=c*T,ty=r*T;if(p1.x<tx+T&&p1.x+p1.w>tx&&p1.y<ty+T&&p1.y+p1.h>ty){if(v===1){if(p1.vy>0){p1.y=ty-p1.h;p1.vy=0;p1.g=1}else{p1.y=ty+T;p1.vy=0}}else if(v===2&&p1.vy>=0&&pb<=ty+9){p1.y=ty-p1.h;p1.vy=0;p1.g=1}}}gems.forEach(g=>{if(!g.t&&p1.x<g.c*T+24&&p1.x+p1.w>g.c*T+8&&p1.y<g.r*T+24&&p1.y+p1.h>g.r*T+8){g.t=1;sc+=10}});prs=prs.filter(p=>{p.x+=p.vx*dt;p.l-=dt;ens.forEach(e=>{if(!e.d&&p.x<e.x+e.w&&p.x+10>e.x&&p.y<e.y+e.h&&p.y+6>e.y){e.d=1;sc+=25}});return p.l>0});for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(D.grid[r][c]===7&&p1.x<c*T+T&&p1.x+p1.w>c*T&&p1.y<r*T+T&&p1.y+p1.h>r*T)win=1;if(D.settings.cameraFollow)cam=Math.max(0,Math.min(C*T-cv.width,p1.x-250))}x.fillStyle="#090d1a";x.fillRect(0,0,640,384);x.save();x.translate(-cam,0);for(let r=0;r<R;r++)for(let c=0;c<C;c++){let v=D.grid[r][c],tx=c*T,ty=r*T;if(v===1){x.fillStyle="#1e293b";x.fillRect(tx+1,ty+1,30,30);x.fillStyle="#6366f1";x.fillRect(tx+1,ty+1,30,5)}if(v===2){x.fillStyle="#22d3ee";x.fillRect(tx+1,ty+2,30,8)}if(v===7){x.fillStyle="#f59e0b";x.fillRect(tx+14,ty+4,14,24)}}gems.forEach(g=>{if(!g.t){x.fillStyle="#10b981";x.beginPath();x.arc(g.c*T+16,g.r*T+16,7,0,7);x.fill()}});ens.forEach(e=>{if(!e.d){x.fillStyle="#ec4899";x.fillRect(e.x,e.y,e.w,e.h)}});prs.forEach(p=>{x.fillStyle=p.col;x.fillRect(p.x,p.y,10,6)});x.drawImage(sp,p1.x,p1.y,p1.w,p1.h);x.restore();x.fillStyle="#22d3ee";x.font="bold 14px monospace";x.fillText("SCORE: "+sc,14,24);if(win||ko){x.fillStyle="rgba(0,0,0,.7)";x.fillRect(0,0,640,384);x.fillStyle="#fff";x.font="bold 28px sans-serif";x.textAlign="center";x.fillText(ko||"LEVEL COMPLETE!",320,190);x.textAlign="left"}requestAnimationFrame(lp)}requestAnimationFrame(lp)<\/script></body></html>`;
+      const blob = new Blob([out], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.html`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Exported standalone .html game!');
+    }
+
+    /* =========================================================================
+       9. LANDING PAGE ANIMATIONS + UNIFIED LOW-END-FRIENDLY MASTER LOOP
+       ========================================================================= */
+    const heroShowcase = document.getElementById('heroShowcaseCanvas');
+    const hsCtx = heroShowcase.getContext('2d');
+    const hubThumbs = Array.from(document.querySelectorAll('.hub-thumb')).map(c => {
+      c.width = 360; c.height = 170;
+      return { c, ctx: c.getContext('2d'), mode: c.dataset.mode };
+    });
+
+    function drawLandingPreviews(now) {
+      // Hero animated IDE showcase
+      hsCtx.fillStyle = '#070b14';
+      hsCtx.fillRect(0, 0, 480, 270);
+      hsCtx.fillStyle = '#1e293b'; hsCtx.fillRect(0, 210, 480, 60);
+      hsCtx.fillStyle = '#6366f1'; hsCtx.fillRect(0, 210, 480, 5);
+      hsCtx.fillStyle = '#22d3ee'; hsCtx.fillRect(180, 145, 110, 10);
+      const px = 220 + Math.sin(now / 420) * 140;
+      const py = 182 - Math.abs(Math.sin(now / 260)) * 70;
+      hsCtx.fillStyle = '#f59e0b'; hsCtx.fillRect(px, py, 26, 26);
+      hsCtx.fillStyle = '#10b981'; hsCtx.beginPath(); hsCtx.arc(235, 125 + Math.sin(now / 200) * 4, 8, 0, Math.PI * 2); hsCtx.fill();
+
+      // Hub 3 Cards
+      hubThumbs.forEach(({ c, ctx, mode }) => {
+        ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, c.width, c.height);
+        if (mode === 'platformer') {
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 132, 360, 38);
+          ctx.fillStyle = '#6366f1'; ctx.fillRect(120, 92, 95, 11);
+          ctx.fillStyle = '#f59e0b'; ctx.fillRect(160 + Math.sin(now / 450) * 85, 110 - Math.abs(Math.sin(now / 240)) * 45, 22, 22);
+        } else if (mode === 'fighter') {
+          ctx.fillStyle = '#4c0519'; ctx.fillRect(0, 132, 360, 38);
+          ctx.fillStyle = '#f43f5e'; ctx.fillRect(90 + Math.sin(now / 280) * 24, 96, 26, 36);
+          ctx.fillStyle = '#22d3ee'; ctx.fillRect(240 - Math.sin(now / 280) * 24, 96, 26, 36);
+          ctx.strokeStyle = '#fbbf24'; ctx.strokeRect(130, 102, 42, 16);
+        } else {
+          for (let i = 0; i < 5; i++) {
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath(); ctx.arc(50 + i * 65, ((now / 8 + i * 35) % 180) - 10, 6, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#22d3ee';
+          const sx = 180 + Math.sin(now / 360) * 90;
+          ctx.beginPath(); ctx.moveTo(sx, 125); ctx.lineTo(sx - 12, 148); ctx.lineTo(sx + 12, 148); ctx.closePath(); ctx.fill();
+        }
+      });
+    }
+
+    // Unified Single-Loop Engine with FPS Counter
+    if (!restoreAutosaveIfAvailable()) loadStarterTemplate('platformer', true);
+    if (window.location.hash === '#ide') launchStudioIDE();
+
+    let lastFrameTime = performance.now();
+    let fpsFrames = 0, fpsLastTick = performance.now();
+
+    function masterLoop(now) {
+      const dt = Math.min(0.033, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      const ideOpen = document.getElementById('ideWorkspace').classList.contains('active');
+      if (!ideOpen) {
+        drawLandingPreviews(now);
+      } else {
+        // Live FPS badge
+        fpsFrames++;
+        if (now - fpsLastTick >= 500) {
+          document.getElementById('ideFpsCounter').textContent = `${Math.round((fpsFrames * 1000) / (now - fpsLastTick))} FPS`;
+          fpsFrames = 0; fpsLastTick = now;
+        }
+
+        if (document.getElementById('tab-level').classList.contains('active')) {
+          updateLevelGame(dt);
+          renderLevelCanvas(now);
+        } else if (document.getElementById('tab-animator').classList.contains('active')) {
+          const frames = project.animations[animState];
+          if (animPlaying && frames.length > 1) {
+            animTimer += dt;
+            if (animTimer >= 1 / animFps) {
+              animTimer = 0;
+              animFrameIdx = (animFrameIdx + 1) % frames.length;
+              renderTimeline();
+              renderPixelEditor();
+            }
+          }
+          const fr = getActiveFrame();
+          apCtx.clearRect(0, 0, 96, 96);
+          apCtx.imageSmoothingEnabled = false;
+          apCtx.drawImage(getFrameCanvas(fr, project.spriteSize.w, project.spriteSize.h), 0, 0, 96, 96);
+        }
+      }
+      requestAnimationFrame(masterLoop);
+    }
+    requestAnimationFrame(masterLoop);
+  </script>
+</body>
+</html>
+```
+
+### How to Connect Your Chatbase AI & Publish
+1. **Embed Chatbase:** Search for `<!-- PASTE CHATBASE IFRAME / SCRIPT HERE -->` in `studio.html` and paste your Chatbase `<iframe>` (or script) directly inside `<div class="chatbase-container" id="chatbaseContainer">`.
+2. **Test Every Panel Immediately:** Click **Launch Studio →** (or open `studio.html#ide`) to jump straight into the 4-panel workspace:
+   * **Left Panel:** Upload PNG sprites/sheets, backgrounds, and MP3/WAV audio from your device, or test the 8-bit synth buttons.
+   * **Center Panel:** Switch freely between **Level Editor & Live Canvas**, **Frame-by-Frame Animator** (with Onion Skinning, Mirror X, M.U.G.E.N. states, Red Hitboxes, Blue Hurtboxes, and Sprite Sheet PNG Export/Import), and **Logic & Code Editor** (Scratch-style blocks ↔ live JavaScript).
+   * **Right Panel:** Copy prompts with one click, chat with Chatbase, and paste replies into **Quick-Inject AI Script → Apply to Game**.
+3. **Publish Live on GitHub Pages:** Push `studio.html` (or rename to `index.html`) to a GitHub Pages repo, and optionally paste your Google OAuth Client ID into `SITE_CONFIG.googleClientId` to enable live Google Sign-In.
