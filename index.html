@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -850,7 +851,7 @@
       border-radius: 8px;
     }
 
-    /* Panel 4: Right Panel (Chatbase AI Co-Pilot Sidebar) */
+    /* Panel 4: Right Panel (Gemini AI Co-Pilot Sidebar) */
     .ide-right {
       background: var(--bg-panel);
       border-left: 1px solid var(--border);
@@ -903,24 +904,6 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-    }
-    .chatbase-placeholder {
-      flex: 1;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      gap: 8px;
-      color: var(--muted);
-      font-size: 0.78rem;
-    }
-    .chatbase-container iframe {
-      width: 100%;
-      height: 100%;
-      min-height: 250px;
-      border: none;
     }
 
     .inject-box {
@@ -1066,7 +1049,7 @@
           <div class="feature-pills">
             <div class="feature-pill-card"><strong>Pixel + Hitbox Editor</strong>Onion skinning, states &amp; sheets</div>
             <div class="feature-pill-card"><strong>Dual Logic Coding</strong>Scratch blocks ↔ Live JS</div>
-            <div class="feature-pill-card"><strong>Chatbase AI Co-Pilot</strong>Prompt chips &amp; script injector</div>
+            <div class="feature-pill-card"><strong>Gemini AI Co-Pilot</strong>Prompt chips &amp; script injector</div>
           </div>
         </div>
 
@@ -1155,7 +1138,7 @@
         <div class="games-grid">
           <div class="game-card"><div class="game-card-body"><h3>🎨 Frame-by-Frame &amp; M.U.G.E.N.</h3><p>Draw 16×16, 32×32, or 64×64 sprites with onion skinning, flood fill, mirror mode, state tags, and Red Hitbox / Blue Hurtbox boxes.</p></div></div>
           <div class="game-card"><div class="game-card-body"><h3>🧩 Scratch Blocks + Live JS</h3><p>Snap visual event &amp; action blocks together or flip into Live JavaScript mode with <code class="mono" style="color:var(--cyan);">player.jump()</code> &amp; <code class="mono" style="color:var(--cyan);">camera.shake()</code>.</p></div></div>
-          <div class="game-card"><div class="game-card-body"><h3>🤖 Chatbase AI + 8-Bit Synth</h3><p>One-click prompt chips, embedded Chatbase sidebar slot, live script injector, device PNG/MP3 uploads, and 1-click HTML export.</p></div></div>
+          <div class="game-card"><div class="game-card-body"><h3>🤖 Gemini AI + 8-Bit Synth</h3><p>One-click prompt chips, built-in Gemini AI sidebar, live script injector, device PNG/MP3 uploads, and 1-click HTML export.</p></div></div>
         </div>
       </div>
     </section>
@@ -1469,38 +1452,44 @@
         </div>
       </main>
 
-      <!-- PANEL 4: RIGHT PANEL — DEDICATED CHATBASE AI CO-PILOT SIDEBAR -->
+      <!-- PANEL 4: RIGHT PANEL — DEDICATED GEMINI AI CO-PILOT SIDEBAR -->
       <aside class="ide-right">
         <div class="ai-header">
           <div style="display:flex; align-items:center; gap:7px; font-weight:700; font-size:0.9rem;">
-            <span>🤖 Chatbase Co-Pilot</span>
+            <span>🤖 Gemini AI Co-Pilot</span>
           </div>
           <span class="ai-status">Assistant Ready</span>
         </div>
 
         <div>
-          <div class="panel-title"><span>One-Click Prompt Copy Chips</span></div>
+          <div class="panel-title"><span>One-Click Prompt Chips</span></div>
           <div class="prompt-chips">
             <button class="prompt-chip" onclick="copyAiPrompt('mario')">
-              <span>📋 Copy Mario Jump Prompt</span><span class="mono" style="color:var(--cyan);">Copy</span>
+              <span>📋 Mario Jump Prompt</span><span class="mono" style="color:var(--cyan);">Use</span>
             </button>
             <button class="prompt-chip" onclick="copyAiPrompt('mugen')">
-              <span>🥊 Copy M.U.G.E.N. Combo Prompt</span><span class="mono" style="color:var(--cyan);">Copy</span>
+              <span>🥊 M.U.G.E.N. Combo Prompt</span><span class="mono" style="color:var(--cyan);">Use</span>
             </button>
             <button class="prompt-chip" onclick="copyAiPrompt('patrol')">
-              <span>👾 Copy Enemy Patrol Prompt</span><span class="mono" style="color:var(--cyan);">Copy</span>
+              <span>👾 Enemy Patrol Prompt</span><span class="mono" style="color:var(--cyan);">Use</span>
             </button>
           </div>
         </div>
 
-        <div class="chatbase-container" id="chatbaseContainer">
-          <!-- PASTE CHATBASE IFRAME / SCRIPT HERE -->
-          <div class="chatbase-placeholder">
-            <div style="font-size:1.5rem;">💬</div>
-            <strong style="color:var(--ink);">Chatbase AI Embed Slot</strong>
-            <p>Paste your Chatbase <code class="mono" style="color:var(--cyan);">&lt;iframe&gt;</code> or embed <code class="mono" style="color:var(--cyan);">&lt;script&gt;</code> inside <code class="mono">#chatbaseContainer</code> in <code class="mono">studio.html</code>.</p>
-            <span class="mono" style="font-size:0.68rem; color:#64748b;">&lt;!-- PASTE CHATBASE IFRAME / SCRIPT HERE --&gt;</span>
+        <div class="chatbase-container" id="chatbaseContainer" style="padding:8px; gap:6px;">
+          <div id="geminiKeyRow" style="display:flex; gap:5px; align-items:center;">
+            <input type="password" id="geminiLocalKeyInput" class="text-input" placeholder="Paste Gemini key (local only)..." style="flex:1; font-size:0.72rem; padding:4px 7px;" />
+            <button type="button" class="btn btn-xs btn-secondary" onclick="saveLocalGeminiKey()">Save</button>
           </div>
+          <div id="geminiChatLog" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; font-size:0.76rem; padding-right:2px;">
+            <div style="color:var(--muted); padding:6px; background:var(--bg-elevated); border-radius:6px;">
+              Ask Gemini to write SpriteCraft game scripts!
+            </div>
+          </div>
+          <form onsubmit="sendGeminiPrompt(event)" style="display:flex; gap:5px;">
+            <input type="text" id="geminiPromptInput" class="text-input" placeholder="e.g. Add a double jump..." style="flex:1; font-size:0.75rem;" />
+            <button type="submit" class="btn btn-xs btn-primary" id="geminiSendBtn">Send</button>
+          </form>
         </div>
 
         <div class="inject-box">
@@ -1508,7 +1497,7 @@
             <span>Quick-Inject AI Script</span>
             <button class="btn btn-xs btn-secondary" onclick="fillDemoAIScript()">Sample</button>
           </div>
-          <textarea id="aiInjectInput" class="code-box" placeholder="Paste JavaScript code from Chatbase here..."></textarea>
+          <textarea id="aiInjectInput" class="code-box" placeholder="Paste JavaScript code from Gemini here..."></textarea>
           <button class="btn btn-primary btn-sm" style="width:100%;" onclick="injectAIScript()">⚡ Apply to Game</button>
         </div>
       </aside>
@@ -1558,11 +1547,12 @@
 
   <script>
     /* =========================================================================
-       0. SITE CONFIG (READY FOR GITHUB PAGES & CHATBASE / GOOGLE PUBLISHING)
+       0. SITE CONFIG (READY FOR GITHUB PAGES, GEMINI PROXY & GOOGLE PUBLISHING)
        ========================================================================= */
     const SITE_CONFIG = {
       adminHandle: '@made_by_admin',
       googleClientId: '', // Paste Google OAuth Client ID when publishing live
+      geminiProxyUrl: '', // Paste your Cloudflare Worker / backend proxy URL when publishing live
       socialLinks: [
         { name: 'Google Account', url: 'https://accounts.google.com/' },
         { name: 'YouTube', url: 'https://www.youtube.com/' },
@@ -2565,7 +2555,7 @@
 
     function compileAndApplyUserLogic(extraScript = '') {
       const code = extraScript
-        ? (document.getElementById('liveJsTextarea').value + '\n\n// Injected Chatbase AI Script\n' + extraScript)
+        ? (document.getElementById('liveJsTextarea').value + '\n\n// Injected AI Script\n' + extraScript)
         : document.getElementById('liveJsTextarea').value;
 
       project.customJS = code;
@@ -2594,7 +2584,7 @@
     }
 
     /* =========================================================================
-       6. CHATBASE AI CO-PILOT SIDEBAR HELPERS (RIGHT PANEL)
+       6. AI PROMPT CHIPS & SCRIPT INJECTOR HELPERS
        ========================================================================= */
     const AI_PROMPTS = {
       mario: `Write clean JavaScript for SpriteCraft Studio using ONLY its built-in API:
@@ -2620,10 +2610,12 @@ Goal: When colliding with an Enemy, shake the camera and play a punch sound, and
 
     function copyAiPrompt(kind) {
       const text = AI_PROMPTS[kind] || AI_PROMPTS.mario;
+      const promptInput = document.getElementById('geminiPromptInput');
+      if (promptInput) promptInput.value = text;
       navigator.clipboard?.writeText(text).then(() => {
-        showToast('Prompt copied! Paste into Chatbase.');
+        showToast('Prompt filled & copied!');
       }).catch(() => {
-        showToast('Copy failed — check clipboard permissions');
+        showToast('Prompt filled in Gemini input!');
       });
     }
 
@@ -2641,7 +2633,7 @@ onKeyPress('KeyE', () => {
 
     function injectAIScript() {
       const code = document.getElementById('aiInjectInput').value.trim();
-      if (!code) return showToast('Paste a JS snippet from Chatbase first!');
+      if (!code) return showToast('Paste a JS snippet from Gemini first!');
       if (compileAndApplyUserLogic(code)) {
         document.getElementById('aiInjectInput').value = '';
         if (!idePlaying) toggleIDEPlay();
@@ -3498,6 +3490,110 @@ onKeyPress('KeyE', () => {
       requestAnimationFrame(masterLoop);
     }
     requestAnimationFrame(masterLoop);
+
+    /* =========================================================================
+       10. GEMINI AI CO-PILOT (SAFE PROXY OR LOCAL-ONLY KEY)
+       ========================================================================= */
+    const STORAGE_GEMINI_KEY = 'spritecraft_gemini_local_key';
+    if (SITE_CONFIG.geminiProxyUrl) {
+      document.getElementById('geminiKeyRow').style.display = 'none';
+    } else {
+      const savedKey = localStorage.getItem(STORAGE_GEMINI_KEY);
+      if (savedKey) document.getElementById('geminiLocalKeyInput').value = savedKey;
+    }
+
+    function saveLocalGeminiKey() {
+      const val = document.getElementById('geminiLocalKeyInput').value.trim();
+      if (!val) {
+        localStorage.removeItem(STORAGE_GEMINI_KEY);
+        return showToast('Cleared local Gemini key');
+      }
+      localStorage.setItem(STORAGE_GEMINI_KEY, val);
+      showToast('Saved Gemini key in browser localStorage only');
+    }
+
+    function appendGeminiMsg(role, text) {
+      const log = document.getElementById('geminiChatLog');
+      const card = document.createElement('div');
+      card.style.cssText = role === 'user'
+        ? 'align-self:flex-end; background:rgba(99,102,241,0.22); border:1px solid var(--accent); padding:6px 8px; border-radius:8px; max-width:92%; white-space:pre-wrap; word-break:break-word;'
+        : 'align-self:flex-start; background:var(--bg-elevated); border:1px solid var(--border); padding:6px 8px; border-radius:8px; max-width:96%; white-space:pre-wrap; word-break:break-word;';
+      card.textContent = text;
+
+      if (role === 'ai') {
+        const match = text.match(/```(?:javascript|js)?\s*([\s\S]*?)```/i);
+        if (match && match[1]) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-xs btn-mint';
+          btn.style.marginTop = '6px';
+          btn.textContent = '⚡ Copy to Quick-Inject';
+          btn.onclick = () => {
+            document.getElementById('aiInjectInput').value = match[1].trim();
+            showToast('Code placed in Quick-Inject! Click "Apply to Game".');
+          };
+          card.appendChild(document.createElement('br'));
+          card.appendChild(btn);
+        }
+      }
+      log.appendChild(card);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function sendGeminiPrompt(e) {
+      e.preventDefault();
+      const input = document.getElementById('geminiPromptInput');
+      const prompt = input.value.trim();
+      if (!prompt) return;
+
+      const proxyUrl = SITE_CONFIG.geminiProxyUrl;
+      const localKey = localStorage.getItem(STORAGE_GEMINI_KEY) || document.getElementById('geminiLocalKeyInput').value.trim();
+      if (!proxyUrl && !localKey) {
+        return showToast('Paste your Gemini key in the sidebar (or set geminiProxyUrl)');
+      }
+
+      input.value = '';
+      appendGeminiMsg('user', prompt);
+      const sendBtn = document.getElementById('geminiSendBtn');
+      sendBtn.disabled = true;
+      sendBtn.textContent = '...';
+
+      const systemPrompt =
+        'You are the SpriteCraft Studio 2D Game Co-Pilot. Write concise JavaScript using ONLY this API:\n' +
+        "- onKeyPress('Space'|'KeyF'|'KeyG'|'KeyE', fn)\n" +
+        "- onCollision('Gem'|'Enemy'|'Goal'|'Checkpoint'|'Bounce'|'Player2', fn)\n" +
+        '- onUpdate((dt) => { ... })\n' +
+        '- player.jump(force), player.move(dx, dy), player.playAnim(state)\n' +
+        "- spawnProjectile('p1'|'p2', speed, color)\n" +
+        "- game.addScore(pts), game.dealDamage('Player2'|'Enemy', amt), game.playSound('jump'|'laser'|'coin'|'punch')\n" +
+        '- camera.shake(intensity)\n' +
+        'Wrap any code in a ```js code block.';
+
+      const endpoint = proxyUrl || 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+      const headers = { 'Content-Type': 'application/json' };
+      if (!proxyUrl) headers['x-goog-api-key'] = localKey;
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ parts: [{ text: prompt }] }]
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response received.';
+        appendGeminiMsg('ai', reply);
+      } catch (err) {
+        appendGeminiMsg('ai', 'Error: ' + err.message);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'Send';
+      }
+    }
   </script>
 </body>
 </html>
+```
