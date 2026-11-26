@@ -1,2 +1,2 @@
 # playpixo
-still in develope
+still in development
