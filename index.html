@@ -3748,21 +3748,41 @@ onKeyPress('KeyE', () => {
       const contents = aiHistory.slice(-12).map(h => ({ role: h.role, parts: [{ text: h.text }] }));
       contents.push({ role: 'user', parts: [{ text: (context ? context + '\n\n' : '') + 'Request: ' + prompt }] });
 
-      const endpoint = proxyUrl || `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
       const headers = { 'Content-Type': 'application/json' };
       if (!proxyUrl) headers['x-goog-api-key'] = localKey;
+      const bodyJson = JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents
+      });
+
+      // If Google is overloaded, retry once and then fall back to other Gemini models.
+      const allModels = ['gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash-lite'];
+      const modelOrder = proxyUrl ? [null] : [model, ...allModels.filter(m => m !== model)];
+      const isBusy = (status, msg) => [429, 500, 502, 503, 504].includes(status) || /high demand|overloaded|unavailable|try again/i.test(msg || '');
+      const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+      const setStatus = (s) => { const el = thinking.querySelector('.ai-text'); if (el) el.textContent = s; };
 
       try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+        let data = null, lastErr = null, usedModel = model;
+        outer:
+        for (const m of modelOrder) {
+          const endpoint = proxyUrl || `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            if (attempt > 0) await sleep(1500);
+            setStatus(m && m !== model ? 'Busy, trying ' + m + '…' : (attempt ? 'Busy, retrying…' : 'Thinking…'));
+            let res, json;
+            try {
+              res = await fetch(endpoint, { method: 'POST', headers, body: bodyJson });
+              json = await res.json().catch(() => ({}));
+            } catch (netErr) { lastErr = netErr; continue; }
+            if (res.ok) { data = json; usedModel = m || model; break outer; }
+            const msg = (json.error && json.error.message) || `HTTP ${res.status}`;
+            lastErr = new Error(msg);
+            if (!isBusy(res.status, msg)) throw lastErr;
+          }
+        }
+        if (!data) throw new Error('Google\'s servers are busy right now (all models tried). Wait a minute and try again. Details: ' + (lastErr && lastErr.message));
+        if (!proxyUrl && usedModel !== model) showToast('Used ' + usedModel + ' because ' + model + ' was busy');
         const reply = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim()
           || (data.promptFeedback?.blockReason ? 'Blocked: ' + data.promptFeedback.blockReason : 'No response received.');
         thinking.remove();
