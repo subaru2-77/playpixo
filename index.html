@@ -1546,9 +1546,9 @@
           </div>
           <div class="ai-controls">
             <select id="geminiModelSelect" class="select-input" onchange="saveAiPrefs()" title="Gemini model">
-              <option value="gemini-2.5-flash">Gemini 2.5 Flash (fast)</option>
-              <option value="gemini-2.5-pro">Gemini 2.5 Pro (smarter)</option>
-              <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
+              <option value="gemini-3.8-flash">Gemini 3.8 Flash (latest)</option>
+              <option value="gemini-3.7-flash">Gemini 3.7 Flash</option>
+              <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (cheapest)</option>
             </select>
             <label title="Send your current script and game settings with each message"><input type="checkbox" id="aiIncludeCode" checked onchange="saveAiPrefs()" /> My script</label>
             <button type="button" class="btn btn-xs btn-secondary" onclick="clearGeminiChat()">Clear</button>
@@ -3722,7 +3722,7 @@ onKeyPress('KeyE', () => {
       const thinking = appendGeminiMsg('ai', 'Thinking…');
       thinking.classList.add('ai-thinking');
 
-      const model = document.getElementById('geminiModelSelect').value || 'gemini-2.5-flash';
+      const model = document.getElementById('geminiModelSelect').value || 'gemini-3.8-flash';
       const includeCode = document.getElementById('aiIncludeCode').checked;
       const script = document.getElementById('liveJsTextarea').value.trim();
 
