@@ -6,8 +6,6 @@
   <title>SpriteCraft Studio — Browser 2D Game Creation IDE</title>
   <meta name="description" content="Create 2D platformers, M.U.G.E.N.-style fighting games, top-down RPGs, and pixel animations right in your browser." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235b4df7'/%3E%3Crect x='7' y='7' width='8' height='8' rx='2' fill='%23fff'/%3E%3Crect x='17' y='7' width='8' height='8' rx='2' fill='%2322d3ee'/%3E%3Crect x='7' y='17' width='8' height='8' rx='2' fill='%23fff'/%3E%3Crect x='17' y='17' width='8' height='8' rx='2' fill='%23fff'/%3E%3C/svg%3E" />
-  <!-- Google Identity Services (activates automatically when SITE_CONFIG.googleClientId is set) -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --bg-deep: #070b14;
@@ -958,22 +956,6 @@
       cursor: pointer;
     }
 
-    .google-btn {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border-bright);
-      background: #fff;
-      color: #0f172a;
-      font-weight: 700;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-
     .toast {
       position: fixed;
       bottom: 20px;
@@ -1578,7 +1560,7 @@
   </div>
 
   <!-- =========================================================================
-       ACCOUNT & GOOGLE SIGN-IN MODAL
+       ACCOUNT MODAL
        ========================================================================= -->
   <div class="modal-backdrop" id="accountModal">
     <div class="modal" style="max-width:420px;">
@@ -1588,17 +1570,8 @@
       </div>
       <div id="accountSignedOut">
         <p style="color:var(--muted); font-size:0.88rem; margin-bottom:14px;">
-          Sign in with Google or create an instant creator profile to save &amp; export games.
+          Create an instant creator profile to save &amp; export games.
         </p>
-        <div id="googleBtnWrap">
-          <button class="google-btn" onclick="handleGoogleSignIn()">
-            <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12S6.8 21.5 12 21.5c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.3H12z"/></svg>
-            Continue with Google
-          </button>
-        </div>
-        <div id="googleNotice" style="display:none; margin-top:10px; padding:9px; border-radius:8px; background:rgba(99,102,241,0.15); font-size:0.78rem; color:#c7d2fe;">
-          Add your Google OAuth Client ID to <code class="mono">SITE_CONFIG.googleClientId</code> to enable live Google Sign-In on your published domain. Or sign in locally below:
-        </div>
         <form onsubmit="handleLocalProfile(event)" style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
           <input type="text" id="localHandle" class="text-input" required placeholder="Handle (e.g. @pixel_maker)" />
           <input type="email" id="localEmail" class="text-input" required placeholder="Email (you@gmail.com)" />
@@ -1619,14 +1592,12 @@
 
   <script>
     /* =========================================================================
-       0. SITE CONFIG (READY FOR GITHUB PAGES, GEMINI PROXY & GOOGLE PUBLISHING)
+       0. SITE CONFIG (READY FOR GITHUB PAGES & GEMINI PROXY)
        ========================================================================= */
     const SITE_CONFIG = {
       adminHandle: '@made_by_admin',
-      googleClientId: '', // Paste Google OAuth Client ID when publishing live
       geminiProxyUrl: '', // Paste your Cloudflare Worker / backend proxy URL when publishing live
       socialLinks: [
-        { name: 'Google Account', url: 'https://accounts.google.com/' },
         { name: 'YouTube', url: 'https://www.youtube.com/' },
         { name: 'Discord', url: 'https://discord.com/' },
         { name: 'GitHub', url: 'https://github.com/' }
@@ -1736,21 +1707,6 @@
     function openAccountModal() {
       updateAccountUI();
       document.getElementById('accountModal').classList.add('open');
-      if (SITE_CONFIG.googleClientId && typeof google !== 'undefined' && google.accounts) {
-        google.accounts.id.initialize({
-          client_id: SITE_CONFIG.googleClientId,
-          callback: (resp) => {
-            const p = JSON.parse(atob(resp.credential.split('.')[1]));
-            localStorage.setItem(STORAGE_USER, JSON.stringify({ handle: '@' + p.name.toLowerCase().replace(/\W+/g, '_'), email: p.email }));
-            updateAccountUI(); closeModals(); showToast('Signed in with Google!');
-          }
-        });
-        google.accounts.id.renderButton(document.getElementById('googleBtnWrap'), { theme: 'outline', size: 'large', width: 370 });
-      }
-    }
-    function handleGoogleSignIn() {
-      if (SITE_CONFIG.googleClientId && typeof google !== 'undefined' && google.accounts) google.accounts.id.prompt();
-      else document.getElementById('googleNotice').style.display = 'block';
     }
     function handleLocalProfile(e) {
       e.preventDefault();
